@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (Mangal Seva / Mangal Hands)
+
+- **Migrated from a React Router project.** Components keep react-router call conventions through `src/lib/router-compat.tsx`; import routing helpers from there in migrated code instead of rewriting call sites. Why: one shim keeps ~30 files working and type-checked.
+- **Pages live in `src/routes/*` with their guards.** `ProtectedRoute` / `RoleBasedRoute` wrap the page inside the route's `component`. Why: mirrors the original access rules per page.
+- **No edge functions.** Google Maps, MSG91 SMS and phone login run as server functions in `src/lib/*.functions.ts` with helpers in `*.server.ts`. Why: this stack deploys server logic with the app.
+- **Phone login codes are checked only on the server** (`phone_verifications` has no client access); the browser gets a one-time session token after the code is confirmed. Why: the original kept a guessable password in browser code.
+- **Roles come from `user_roles` via `has_role` / `get_current_user_role`.** Catalogue, blog and billing writes are admin-only in the database. Why: the browser cannot be trusted with role checks.
+- **Database rows are nullable where the schema is.** Local interfaces that hold query results use `| null` and handle it at the point of use. Why: strict TypeScript, no casts or `@ts-nocheck`.
+- **Provider photos sit in a private bucket** and are shown through long-lived signed links created at upload. Why: public buckets are not allowed in this workspace.

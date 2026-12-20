@@ -1,0 +1,124 @@
+{
+  "source": "code-archive (mangal-seva-main.zip) — Vite + React Router + Supabase project",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "17 pages, ~95 components, hooks, contexts (React Router SPA)",
+      "outcome": "migrated to TanStack Start (16 pages + reset-password)",
+      "status": "built-unverified",
+      "next_action": "needs user permission to open and test the app"
+    },
+    {
+      "capability": "schema",
+      "source": "57 Supabase migrations, 23 tables, RPCs, triggers, RLS",
+      "outcome": "migrated to Lovable Cloud (23 tables, roles, rules, triggers, starting catalogue/blog/sample providers)",
+      "status": "applied",
+      "next_action": "verify with a booking flow"
+    },
+    {
+      "capability": "records",
+      "source": "old Supabase project (no export in archive)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "user to provide CSV/JSON export of tables from the old Supabase project"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Supabase Auth email/password + phone-OTP accounts",
+      "outcome": "Lovable Cloud email/password + phone OTP; reset-password page for first login",
+      "status": "pending",
+      "next_action": "user to provide users export (ids, emails, phones); then import with original ids"
+    },
+    {
+      "capability": "authorization",
+      "source": "user_roles table (admin/provider/customer), RLS, RoleBasedRoute",
+      "outcome": "roles + RLS recreated and tightened (admin-only catalogue/blog writes, provider self-approval blocked, OTP codes server-only)",
+      "status": "applied-unverified",
+      "next_action": "no admin account exists yet: user signs up, then names the admin email"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "PhotoUpload component / storage usage to confirm at call sites",
+      "outcome": "provider-photos bucket recreated as private with signed links; old photo files not copied",
+      "status": "pending",
+      "next_action": "user to provide old provider photos or accept re-upload"
+    },
+    {
+      "capability": "external provider: Google Maps",
+      "source": "geocoding + get-google-maps-key edge functions, MapLocationPicker",
+      "outcome": "preserved as server functions",
+      "status": "built-unverified",
+      "next_action": "needs GOOGLE_MAPS_API_KEY"
+    },
+    {
+      "capability": "external provider: MSG91 SMS",
+      "source": "send-otp + send-booking-sms edge functions",
+      "outcome": "preserved as server functions; booking SMS now requires a signed-in caller",
+      "status": "built-unverified",
+      "next_action": "needs MSG91_API_KEY, MSG91_SENDER_ID, optional MSG91_TEMPLATE_ID; ENABLE_REAL_SMS=true to leave demo mode"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "4 edge functions (verify_jwt=false), called only from the app",
+      "outcome": "4 edge functions replaced by app server functions; no external callers found",
+      "status": "migrated",
+      "next_action": "none"
+    },
+    {
+      "capability": "callbacks / webhooks",
+      "source": "none detected",
+      "outcome": "n/a",
+      "status": "verified-absent",
+      "next_action": "none"
+    },
+    {
+      "capability": "schedules",
+      "source": "none detected",
+      "outcome": "n/a",
+      "status": "verified-absent",
+      "next_action": "none"
+    },
+    {
+      "capability": "realtime",
+      "source": "bookings channels in ProviderDashboard and AdminDashboard",
+      "outcome": "bookings, user_roles, service_providers live updates enabled",
+      "status": "applied-unverified",
+      "next_action": "verify on dashboards"
+    },
+    {
+      "capability": "payments",
+      "source": "DemoPaymentModal / cash + advance payment records only, no payment provider",
+      "outcome": "demo payment + cash flow ported as-is, no payment provider",
+      "status": "built-unverified",
+      "next_action": "none"
+    },
+    {
+      "capability": "native wrapper",
+      "source": "capacitor.config.ts pointing at old hosted URL",
+      "outcome": "not carried over (Capacitor shell pointed at the old hosted URL)",
+      "status": "accepted-pending-user",
+      "next_action": "tell user; rebuild wrapper against new URL if wanted"
+    },
+    {
+      "capability": "secrets",
+      "source": "GOOGLE_MAPS_API_KEY, MSG91_API_KEY, MSG91_SENDER_ID, MSG91_TEMPLATE_ID, ENABLE_REAL_SMS",
+      "outcome": "request via secure form",
+      "status": "pending",
+      "next_action": "ask when verification is allowed"
+    },
+    {
+      "capability": "cutover",
+      "source": "old hosted app + old Supabase project",
+      "outcome": "switch after data import",
+      "status": "pending",
+      "next_action": "after records and users imported and verified"
+    },
+    {
+      "capability": "verification",
+      "source": "-",
+      "outcome": "typecheck clean; no browser or data checks run (user preference: ask first)",
+      "status": "pending",
+      "next_action": "waiting for user permission"
+    }
+  ]
+}

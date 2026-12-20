@@ -10,33 +10,245 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BookServiceRouteImport } from './routes/book-service'
+import { Route as BookingConfirmationRouteImport } from './routes/booking-confirmation'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MangalmanRouteImport } from './routes/mangalman'
+import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as PhoneAuthRouteImport } from './routes/phone-auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as ProviderIndexRouteImport } from './routes/provider.index'
+import { Route as ProviderRegisterRouteImport } from './routes/provider.register'
+import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookServiceRoute = BookServiceRouteImport.update({
+  id: '/book-service',
+  path: '/book-service',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingConfirmationRoute = BookingConfirmationRouteImport.update({
+  id: '/booking-confirmation',
+  path: '/booking-confirmation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MangalmanRoute = MangalmanRouteImport.update({
+  id: '/mangalman',
+  path: '/mangalman',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhoneAuthRoute = PhoneAuthRouteImport.update({
+  id: '/phone-auth',
+  path: '/phone-auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProviderIndexRoute = ProviderIndexRouteImport.update({
+  id: '/provider/',
+  path: '/provider/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProviderRegisterRoute = ProviderRegisterRouteImport.update({
+  id: '/provider/register',
+  path: '/provider/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServiceServiceIdRoute = ServiceServiceIdRouteImport.update({
+  id: '/service/$serviceId',
+  path: '/service/$serviceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/book-service': typeof BookServiceRoute
+  '/booking-confirmation': typeof BookingConfirmationRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
+  '/mangalman': typeof MangalmanRoute
+  '/membership': typeof MembershipRoute
+  '/phone-auth': typeof PhoneAuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/provider/register': typeof ProviderRegisterRoute
+  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/blog/': typeof BlogIndexRoute
+  '/provider/': typeof ProviderIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/book-service': typeof BookServiceRoute
+  '/booking-confirmation': typeof BookingConfirmationRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
+  '/mangalman': typeof MangalmanRoute
+  '/membership': typeof MembershipRoute
+  '/phone-auth': typeof PhoneAuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/provider/register': typeof ProviderRegisterRoute
+  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/blog': typeof BlogIndexRoute
+  '/provider': typeof ProviderIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/book-service': typeof BookServiceRoute
+  '/booking-confirmation': typeof BookingConfirmationRoute
+  '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
+  '/mangalman': typeof MangalmanRoute
+  '/membership': typeof MembershipRoute
+  '/phone-auth': typeof PhoneAuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/provider/register': typeof ProviderRegisterRoute
+  '/service/$serviceId': typeof ServiceServiceIdRoute
+  '/blog/': typeof BlogIndexRoute
+  '/provider/': typeof ProviderIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/admin'
+    | '/auth'
+    | '/book-service'
+    | '/booking-confirmation'
+    | '/dashboard'
+    | '/login'
+    | '/mangalman'
+    | '/membership'
+    | '/phone-auth'
+    | '/reset-password'
+    | '/blog/$slug'
+    | '/provider/register'
+    | '/service/$serviceId'
+    | '/blog/'
+    | '/provider/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/admin'
+    | '/auth'
+    | '/book-service'
+    | '/booking-confirmation'
+    | '/dashboard'
+    | '/login'
+    | '/mangalman'
+    | '/membership'
+    | '/phone-auth'
+    | '/reset-password'
+    | '/blog/$slug'
+    | '/provider/register'
+    | '/service/$serviceId'
+    | '/blog'
+    | '/provider'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/admin'
+    | '/auth'
+    | '/book-service'
+    | '/booking-confirmation'
+    | '/dashboard'
+    | '/login'
+    | '/mangalman'
+    | '/membership'
+    | '/phone-auth'
+    | '/reset-password'
+    | '/blog/$slug'
+    | '/provider/register'
+    | '/service/$serviceId'
+    | '/blog/'
+    | '/provider/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  AdminRoute: typeof AdminRoute
+  AuthRoute: typeof AuthRoute
+  BookServiceRoute: typeof BookServiceRoute
+  BookingConfirmationRoute: typeof BookingConfirmationRoute
+  DashboardRoute: typeof DashboardRoute
+  LoginRoute: typeof LoginRoute
+  MangalmanRoute: typeof MangalmanRoute
+  MembershipRoute: typeof MembershipRoute
+  PhoneAuthRoute: typeof PhoneAuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  BlogSlugRoute: typeof BlogSlugRoute
+  ProviderRegisterRoute: typeof ProviderRegisterRoute
+  ServiceServiceIdRoute: typeof ServiceServiceIdRoute
+  BlogIndexRoute: typeof BlogIndexRoute
+  ProviderIndexRoute: typeof ProviderIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +260,139 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/book-service': {
+      id: '/book-service'
+      path: '/book-service'
+      fullPath: '/book-service'
+      preLoaderRoute: typeof BookServiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking-confirmation': {
+      id: '/booking-confirmation'
+      path: '/booking-confirmation'
+      fullPath: '/booking-confirmation'
+      preLoaderRoute: typeof BookingConfirmationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mangalman': {
+      id: '/mangalman'
+      path: '/mangalman'
+      fullPath: '/mangalman'
+      preLoaderRoute: typeof MangalmanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/phone-auth': {
+      id: '/phone-auth'
+      path: '/phone-auth'
+      fullPath: '/phone-auth'
+      preLoaderRoute: typeof PhoneAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/provider/': {
+      id: '/provider/'
+      path: '/provider'
+      fullPath: '/provider/'
+      preLoaderRoute: typeof ProviderIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/provider/register': {
+      id: '/provider/register'
+      path: '/provider/register'
+      fullPath: '/provider/register'
+      preLoaderRoute: typeof ProviderRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/service/$serviceId': {
+      id: '/service/$serviceId'
+      path: '/service/$serviceId'
+      fullPath: '/service/$serviceId'
+      preLoaderRoute: typeof ServiceServiceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  AdminRoute: AdminRoute,
+  AuthRoute: AuthRoute,
+  BookServiceRoute: BookServiceRoute,
+  BookingConfirmationRoute: BookingConfirmationRoute,
+  DashboardRoute: DashboardRoute,
+  LoginRoute: LoginRoute,
+  MangalmanRoute: MangalmanRoute,
+  MembershipRoute: MembershipRoute,
+  PhoneAuthRoute: PhoneAuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  BlogSlugRoute: BlogSlugRoute,
+  ProviderRegisterRoute: ProviderRegisterRoute,
+  ServiceServiceIdRoute: ServiceServiceIdRoute,
+  BlogIndexRoute: BlogIndexRoute,
+  ProviderIndexRoute: ProviderIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

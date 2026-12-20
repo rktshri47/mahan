@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797795182366,
+      "tag": "0000_mangal_seva_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797795211821,
+      "tag": "0001_mangal_seva_seed",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797795251246,
+      "tag": "0002_provider_photos_storage_rules",
+      "breakpoints": true
+    }
+  ]
+}

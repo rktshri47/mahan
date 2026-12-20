@@ -1,0 +1,412 @@
+import { createFileRoute } from "@tanstack/react-router";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from '@/lib/router-compat';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, ArrowLeft } from 'lucide-react';
+import Header from '@/components/Header';
+import { LocationInput } from '@/components/LocationInput';
+import { PhotoUpload } from '@/components/PhotoUpload';
+
+interface Service {
+  id: string;
+  name: string;
+  title: string;
+  description: string;
+}
+
+const ProviderRegistration = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [services, setServices] = useState<Service[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [formData, setFormData] = useState({
+    businessName: '',
+    contactPhone: '',
+    contactEmail: user?.email || '',
+    description: '',
+    experienceYears: '',
+    selectedServices: [] as string[],
+    agreedToTerms: false,
+    profilePhotoUrl: null as string | null,
+    address: '',
+    city: '',
+    state: '',
+    coordinates: null as { lat: number; lng: number } | null,
+    serviceRadius: 10,
+  });
+
+  // Fetch available services from database
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        setServicesLoading(true);
+        const { data, error } = await supabase
+          .from('services')
+          .select('id, name, title, description')
+          .order('name');
+        
+        if (error) {
+          throw error;
+        }
+        
+        setServices(data || []);
+      } catch (error: any) {
+        console.error('Error fetching services:', error);
+        toast({
+          title: "Error loading services",
+          description: "Failed to load available services. Please refresh the page.",
+          variant: "destructive",
+        });
+      } finally {
+        setServicesLoading(false);
+      }
+    };
+
+    fetchServices();
+  }, [toast]);
+
+  const handleServiceToggle = (serviceId: string, checked: boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedServices: checked
+        ? [...prev.selectedServices, serviceId]
+        : prev.selectedServices.filter(id => id !== serviceId)
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to register as a provider.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.agreedToTerms) {
+      toast({
+        title: "Terms required",
+        description: "Please agree to the terms and conditions.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (servicesLoading) {
+      toast({
+        title: "Services loading",
+        description: "Please wait for services to finish loading.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (services.length === 0) {
+      toast({
+        title: "No services available",
+        description: "No services are currently available. Please contact support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (formData.selectedServices.length === 0) {
+      toast({
+        title: "Services required",
+        description: "Please select at least one service you can provide.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.address || !formData.city || !formData.state || !formData.coordinates) {
+      toast({
+        title: "Location required",
+        description: "Please provide your complete service location.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Create service provider profile
+      const { data: providerData, error: providerError } = await supabase
+        .from('service_providers')
+        .insert({
+          user_id: user.id,
+          business_name: formData.businessName,
+          contact_phone: formData.contactPhone,
+          contact_email: formData.contactEmail,
+          description: formData.description,
+          experience_years: parseInt(formData.experienceYears) || 0,
+          status: 'pending',
+          profile_photo_url: formData.profilePhotoUrl,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          coordinates: formData.coordinates,
+          service_radius: formData.serviceRadius,
+          latitude: formData.coordinates?.lat,
+          longitude: formData.coordinates?.lng,
+        })
+        .select()
+        .single();
+
+      if (providerError) throw providerError;
+
+      // Add provider role
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({
+          user_id: user.id,
+          role: 'provider',
+        });
+
+      if (roleError) throw roleError;
+
+      // Add selected services
+      if (formData.selectedServices.length > 0) {
+        const providerServices = formData.selectedServices.map(serviceId => ({
+          provider_id: providerData.id,
+          service_id: serviceId,
+        }));
+
+        const { error: servicesError } = await supabase
+          .from('provider_services')
+          .insert(providerServices);
+
+        if (servicesError) throw servicesError;
+      }
+
+      toast({
+        title: "Application submitted!",
+        description: "Your provider application has been submitted for review. You'll be notified once it's approved.",
+      });
+
+      navigate('/provider');
+
+    } catch (error: any) {
+      console.error('Error registering provider:', error);
+      toast({
+        title: "Registration failed",
+        description: error.message || "Failed to submit your provider application. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-2xl mx-auto">
+          <Button
+            variant="ghost"
+            onClick={() => navigate('/')}
+            className="mb-6"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Home
+          </Button>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">Become a Service Provider</CardTitle>
+              <CardDescription>
+                Join our platform and start offering your services to customers in your area.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="businessName">Business Name *</Label>
+                    <Input
+                      id="businessName"
+                      type="text"
+                      value={formData.businessName}
+                      onChange={(e) => setFormData(prev => ({ ...prev, businessName: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="experienceYears">Years of Experience</Label>
+                    <Input
+                      id="experienceYears"
+                      type="number"
+                      min="0"
+                      max="50"
+                      value={formData.experienceYears}
+                      onChange={(e) => setFormData(prev => ({ ...prev, experienceYears: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="contactPhone">Contact Phone *</Label>
+                    <Input
+                      id="contactPhone"
+                      type="tel"
+                      value={formData.contactPhone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, contactPhone: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="contactEmail">Contact Email *</Label>
+                    <Input
+                      id="contactEmail"
+                      type="email"
+                      value={formData.contactEmail}
+                      onChange={(e) => setFormData(prev => ({ ...prev, contactEmail: e.target.value }))}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Business Description</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Tell us about your business, experience, and what makes you unique..."
+                    value={formData.description}
+                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                    rows={4}
+                  />
+                </div>
+
+                {/* Photo Upload */}
+                <PhotoUpload
+                  onPhotoChange={(photoUrl) => setFormData(prev => ({ ...prev, profilePhotoUrl: photoUrl }))}
+                  currentPhotoUrl={formData.profilePhotoUrl}
+                  userId={user?.id || ''}
+                  label="Profile Photo"
+                  required
+                />
+
+                {/* Location Information */}
+                <div className="space-y-3">
+                  <Label className="text-base font-medium">Service Location *</Label>
+                  <LocationInput
+                    onLocationChange={(location) => setFormData(prev => ({
+                      ...prev,
+                      address: location.address,
+                      city: location.city,
+                      state: location.state,
+                      coordinates: location.coordinates,
+                      serviceRadius: location.serviceRadius,
+                    }))}
+                    initialLocation={{
+                      address: formData.address,
+                      city: formData.city,
+                      state: formData.state,
+                      serviceRadius: formData.serviceRadius,
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <Label>Services You Provide *</Label>
+                  {servicesLoading ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Loading available services...
+                    </div>
+                  ) : services.length === 0 ? (
+                    <div className="text-sm text-muted-foreground py-4">
+                      No services available. Please contact support if this issue persists.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {services.map((service) => (
+                        <div key={service.id} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={service.id}
+                            checked={formData.selectedServices.includes(service.id)}
+                            onCheckedChange={(checked) => handleServiceToggle(service.id, checked as boolean)}
+                          />
+                          <Label htmlFor={service.id} className="text-sm">
+                            {service.title}
+                          </Label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="terms"
+                    checked={formData.agreedToTerms}
+                    onCheckedChange={(checked) => setFormData(prev => ({ ...prev, agreedToTerms: checked as boolean }))}
+                  />
+                  <Label htmlFor="terms" className="text-sm">
+                    I agree to the terms and conditions and provider agreement *
+                  </Label>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={loading || servicesLoading}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Submitting Application...
+                    </>
+                  ) : servicesLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Loading Services...
+                    </>
+                  ) : (
+                    'Submit Application'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const Route = createFileRoute("/provider/register")({
+  head: () => ({
+    meta: [
+      { title: "Become a service provider | Mangal Hands" },
+      { name: "description", content: "Apply to offer your services through Mangal Hands." },
+      { property: "og:title", content: "Become a service provider | Mangal Hands" },
+      { property: "og:description", content: "Apply to offer your services through Mangal Hands." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => (
+    <ProtectedRoute>
+      <ProviderRegistration />
+    </ProtectedRoute>
+  ),
+});

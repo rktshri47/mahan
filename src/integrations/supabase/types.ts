@@ -1,0 +1,1373 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
+  public: {
+    Tables: {
+      blog_categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      blog_post_categories: {
+        Row: {
+          category_id: string
+          created_at: string
+          id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          created_at?: string
+          id?: string
+          post_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_blog_post_categories_category"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "blog_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_blog_post_categories_post"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "blog_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blog_post_tags: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          tag_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_blog_post_tags_post"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "blog_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_blog_post_tags_tag"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "blog_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blog_posts: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          excerpt: string | null
+          featured_image: string | null
+          id: string
+          meta_description: string | null
+          meta_keywords: string | null
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          excerpt?: string | null
+          featured_image?: string | null
+          id?: string
+          meta_description?: string | null
+          meta_keywords?: string | null
+          published_at?: string | null
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          excerpt?: string | null
+          featured_image?: string | null
+          id?: string
+          meta_description?: string | null
+          meta_keywords?: string | null
+          published_at?: string | null
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      blog_tags: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      booking_advance_payments: {
+        Row: {
+          amount: number
+          booking_id: string
+          created_at: string
+          id: string
+          paid_at: string | null
+          payment_method: string
+          payment_status: string
+          requested_at: string
+          stripe_payment_intent_id: string | null
+          transaction_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_status?: string
+          requested_at?: string
+          stripe_payment_intent_id?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_status?: string
+          requested_at?: string
+          stripe_payment_intent_id?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_advance_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_bills: {
+        Row: {
+          additional_charges: number | null
+          additional_charges_description: string | null
+          admin_discount: number | null
+          advance_paid: number | null
+          balance_due: number
+          base_amount: number
+          bill_notes: string | null
+          bill_number: string
+          booking_id: string
+          created_at: string
+          final_amount: number
+          generated_at: string
+          generated_by: string | null
+          id: string
+          pdf_url: string | null
+          pro_member_discount: number | null
+          tax_amount: number | null
+          tax_percentage: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_charges?: number | null
+          additional_charges_description?: string | null
+          admin_discount?: number | null
+          advance_paid?: number | null
+          balance_due: number
+          base_amount: number
+          bill_notes?: string | null
+          bill_number: string
+          booking_id: string
+          created_at?: string
+          final_amount: number
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          pdf_url?: string | null
+          pro_member_discount?: number | null
+          tax_amount?: number | null
+          tax_percentage?: number | null
+          updated_at?: string
+        }
+        Update: {
+          additional_charges?: number | null
+          additional_charges_description?: string | null
+          admin_discount?: number | null
+          advance_paid?: number | null
+          balance_due?: number
+          base_amount?: number
+          bill_notes?: string | null
+          bill_number?: string
+          booking_id?: string
+          created_at?: string
+          final_amount?: number
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          pdf_url?: string | null
+          pro_member_discount?: number | null
+          tax_amount?: number | null
+          tax_percentage?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_bills_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_price_negotiations: {
+        Row: {
+          additional_charges: number | null
+          additional_charges_description: string | null
+          admin_notes: string | null
+          admin_user_id: string | null
+          booking_id: string
+          created_at: string
+          customer_confirmed: boolean | null
+          customer_confirmed_at: string | null
+          discount_amount: number | null
+          id: string
+          proposed_amount: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_charges?: number | null
+          additional_charges_description?: string | null
+          admin_notes?: string | null
+          admin_user_id?: string | null
+          booking_id: string
+          created_at?: string
+          customer_confirmed?: boolean | null
+          customer_confirmed_at?: string | null
+          discount_amount?: number | null
+          id?: string
+          proposed_amount: number
+          updated_at?: string
+        }
+        Update: {
+          additional_charges?: number | null
+          additional_charges_description?: string | null
+          admin_notes?: string | null
+          admin_user_id?: string | null
+          booking_id?: string
+          created_at?: string
+          customer_confirmed?: boolean | null
+          customer_confirmed_at?: string | null
+          discount_amount?: number | null
+          id?: string
+          proposed_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_price_negotiations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_status_history: {
+        Row: {
+          booking_id: string
+          changed_by: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          status: string
+        }
+        Update: {
+          booking_id?: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_status_history_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          address: string
+          admin_discount_amount: number | null
+          admin_price_notes: string | null
+          advance_amount: number | null
+          advance_paid_at: string | null
+          agreed_amount: number | null
+          assigned_at: string | null
+          assigned_by: string | null
+          bill_generated_at: string | null
+          booking_charge: number | null
+          booking_charge_status: string | null
+          booking_date: string
+          booking_reference: string
+          booking_time: string
+          completed_at: string | null
+          completion_notes: string | null
+          completion_photos: Json | null
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          customer_rating: number | null
+          customer_review: string | null
+          final_amount_due: number | null
+          id: string
+          is_pro_member: boolean | null
+          payment_confirmed_at: string | null
+          payment_confirmed_by: string | null
+          payment_method: string | null
+          payment_status: string | null
+          price_negotiation_completed: boolean | null
+          price_negotiation_completed_at: string | null
+          provider_id: string | null
+          service_id: string | null
+          service_type: string
+          special_requirements: string | null
+          started_at: string | null
+          status: string
+          sub_service_id: string | null
+          total_amount: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          admin_discount_amount?: number | null
+          admin_price_notes?: string | null
+          advance_amount?: number | null
+          advance_paid_at?: string | null
+          agreed_amount?: number | null
+          assigned_at?: string | null
+          assigned_by?: string | null
+          bill_generated_at?: string | null
+          booking_charge?: number | null
+          booking_charge_status?: string | null
+          booking_date: string
+          booking_reference?: string
+          booking_time: string
+          completed_at?: string | null
+          completion_notes?: string | null
+          completion_photos?: Json | null
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          customer_rating?: number | null
+          customer_review?: string | null
+          final_amount_due?: number | null
+          id?: string
+          is_pro_member?: boolean | null
+          payment_confirmed_at?: string | null
+          payment_confirmed_by?: string | null
+          payment_method?: string | null
+          payment_status?: string | null
+          price_negotiation_completed?: boolean | null
+          price_negotiation_completed_at?: string | null
+          provider_id?: string | null
+          service_id?: string | null
+          service_type: string
+          special_requirements?: string | null
+          started_at?: string | null
+          status?: string
+          sub_service_id?: string | null
+          total_amount?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          admin_discount_amount?: number | null
+          admin_price_notes?: string | null
+          advance_amount?: number | null
+          advance_paid_at?: string | null
+          agreed_amount?: number | null
+          assigned_at?: string | null
+          assigned_by?: string | null
+          bill_generated_at?: string | null
+          booking_charge?: number | null
+          booking_charge_status?: string | null
+          booking_date?: string
+          booking_reference?: string
+          booking_time?: string
+          completed_at?: string | null
+          completion_notes?: string | null
+          completion_photos?: Json | null
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          customer_rating?: number | null
+          customer_review?: string | null
+          final_amount_due?: number | null
+          id?: string
+          is_pro_member?: boolean | null
+          payment_confirmed_at?: string | null
+          payment_confirmed_by?: string | null
+          payment_method?: string | null
+          payment_status?: string | null
+          price_negotiation_completed?: boolean | null
+          price_negotiation_completed_at?: string | null
+          provider_id?: string | null
+          service_id?: string | null
+          service_type?: string
+          special_requirements?: string | null
+          started_at?: string | null
+          status?: string
+          sub_service_id?: string | null
+          total_amount?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_sub_service_id_fkey"
+            columns: ["sub_service_id"]
+            isOneToOne: false
+            referencedRelation: "available_sub_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_sub_service_id_fkey"
+            columns: ["sub_service_id"]
+            isOneToOne: false
+            referencedRelation: "sub_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          booking_id: string
+          created_at: string
+          id: string
+          paid_at: string | null
+          payment_method: string
+          payment_status: string
+          stripe_session_id: string | null
+          transaction_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_status?: string
+          stripe_session_id?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_status?: string
+          stripe_session_id?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_verifications: {
+        Row: {
+          attempts: number
+          code: string
+          created_at: string
+          expires_at: string
+          phone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code: string
+          created_at?: string
+          expires_at: string
+          phone: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          code?: string
+          created_at?: string
+          expires_at?: string
+          phone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          default_address_id: string | null
+          email: string | null
+          full_name: string | null
+          id: string
+          phone: string | null
+          phone_last_verification_attempt_at: string | null
+          phone_verification_attempts: number | null
+          phone_verification_code: string | null
+          phone_verification_expires_at: string | null
+          phone_verified: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          default_address_id?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          phone_last_verification_attempt_at?: string | null
+          phone_verification_attempts?: number | null
+          phone_verification_code?: string | null
+          phone_verification_expires_at?: string | null
+          phone_verified?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          default_address_id?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          phone_last_verification_attempt_at?: string | null
+          phone_verification_attempts?: number | null
+          phone_verification_code?: string | null
+          phone_verification_expires_at?: string | null
+          phone_verified?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_default_address_id_fkey"
+            columns: ["default_address_id"]
+            isOneToOne: false
+            referencedRelation: "user_addresses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_availability: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          end_time: string
+          id: string
+          is_available: boolean
+          provider_id: string
+          start_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          end_time: string
+          id?: string
+          is_available?: boolean
+          provider_id: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          is_available?: boolean
+          provider_id?: string
+          start_time?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_availability_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_service_areas: {
+        Row: {
+          area_name: string
+          area_type: string
+          coordinates: Json | null
+          created_at: string
+          id: string
+          is_active: boolean
+          provider_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area_name: string
+          area_type?: string
+          coordinates?: Json | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          provider_id: string
+          updated_at?: string
+        }
+        Update: {
+          area_name?: string
+          area_type?: string
+          coordinates?: Json | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          provider_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_service_areas_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_services: {
+        Row: {
+          created_at: string
+          custom_pricing: string | null
+          id: string
+          is_active: boolean
+          provider_id: string
+          service_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          custom_pricing?: string | null
+          id?: string
+          is_active?: boolean
+          provider_id: string
+          service_id: string
+        }
+        Update: {
+          created_at?: string
+          custom_pricing?: string | null
+          id?: string
+          is_active?: boolean
+          provider_id?: string
+          service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_services_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_category_charges: {
+        Row: {
+          booking_charge: number
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          service_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_charge?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          service_id: string
+          updated_at?: string
+        }
+        Update: {
+          booking_charge?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          service_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_category_charges_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: true
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_providers: {
+        Row: {
+          address: string | null
+          application_date: string
+          approved_by: string | null
+          approved_date: string | null
+          average_rating: number | null
+          badges: Json | null
+          business_name: string
+          city: string | null
+          contact_email: string
+          contact_phone: string
+          coordinates: Json | null
+          created_at: string
+          description: string | null
+          documents: Json | null
+          experience_years: number | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          postal_code: string | null
+          profile_photo_url: string | null
+          response_time_avg: number | null
+          service_areas_json: Json | null
+          service_radius: number | null
+          services_completed: number | null
+          specializations: Json | null
+          state: string | null
+          status: string
+          total_reviews: number | null
+          updated_at: string
+          user_id: string
+          verification_notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          application_date?: string
+          approved_by?: string | null
+          approved_date?: string | null
+          average_rating?: number | null
+          badges?: Json | null
+          business_name: string
+          city?: string | null
+          contact_email: string
+          contact_phone: string
+          coordinates?: Json | null
+          created_at?: string
+          description?: string | null
+          documents?: Json | null
+          experience_years?: number | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          profile_photo_url?: string | null
+          response_time_avg?: number | null
+          service_areas_json?: Json | null
+          service_radius?: number | null
+          services_completed?: number | null
+          specializations?: Json | null
+          state?: string | null
+          status?: string
+          total_reviews?: number | null
+          updated_at?: string
+          user_id: string
+          verification_notes?: string | null
+        }
+        Update: {
+          address?: string | null
+          application_date?: string
+          approved_by?: string | null
+          approved_date?: string | null
+          average_rating?: number | null
+          badges?: Json | null
+          business_name?: string
+          city?: string | null
+          contact_email?: string
+          contact_phone?: string
+          coordinates?: Json | null
+          created_at?: string
+          description?: string | null
+          documents?: Json | null
+          experience_years?: number | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          profile_photo_url?: string | null
+          response_time_avg?: number | null
+          service_areas_json?: Json | null
+          service_radius?: number | null
+          services_completed?: number | null
+          specializations?: Json | null
+          state?: string | null
+          status?: string
+          total_reviews?: number | null
+          updated_at?: string
+          user_id?: string
+          verification_notes?: string | null
+        }
+        Relationships: []
+      }
+      services: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          is_active: boolean
+          is_popular: boolean | null
+          name: string
+          price_range: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          icon: string
+          id?: string
+          is_active?: boolean
+          is_popular?: boolean | null
+          name: string
+          price_range: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_popular?: boolean | null
+          name?: string
+          price_range?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sub_services: {
+        Row: {
+          created_at: string
+          description: string
+          estimated_time: string
+          id: string
+          is_active: boolean
+          is_emergency: boolean | null
+          is_popular: boolean | null
+          name: string
+          price_range: string
+          service_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          estimated_time: string
+          id?: string
+          is_active?: boolean
+          is_emergency?: boolean | null
+          is_popular?: boolean | null
+          name: string
+          price_range: string
+          service_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          estimated_time?: string
+          id?: string
+          is_active?: boolean
+          is_emergency?: boolean | null
+          is_popular?: boolean | null
+          name?: string
+          price_range?: string
+          service_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sub_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_addresses: {
+        Row: {
+          address_text: string
+          city: string | null
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string | null
+          latitude: number | null
+          longitude: number | null
+          postal_code: string | null
+          state: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_text: string
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_text?: string
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          postal_code?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_memberships: {
+        Row: {
+          amount_paid: number
+          auto_renew: boolean
+          cancelled_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          payment_method: string | null
+          plan: Database["public"]["Enums"]["membership_plan"]
+          started_at: string
+          status: Database["public"]["Enums"]["membership_status"]
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid: number
+          auto_renew?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          payment_method?: string | null
+          plan: Database["public"]["Enums"]["membership_plan"]
+          started_at?: string
+          status?: Database["public"]["Enums"]["membership_status"]
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_paid?: number
+          auto_renew?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payment_method?: string | null
+          plan?: Database["public"]["Enums"]["membership_plan"]
+          started_at?: string
+          status?: Database["public"]["Enums"]["membership_status"]
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      available_sub_services: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          estimated_time: string | null
+          id: string | null
+          is_active: boolean | null
+          is_emergency: boolean | null
+          is_popular: boolean | null
+          name: string | null
+          price_range: string | null
+          service_id: string | null
+          service_is_active: boolean | null
+          service_name: string | null
+          service_title: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "sub_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      confirm_payment_and_complete_booking: {
+        Args: { booking_id: string; provider_user_id: string }
+        Returns: boolean
+      }
+      generate_bill_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_user_pro_member: { Args: { _user_id: string }; Returns: boolean }
+    }
+    Enums: {
+      app_role: "customer" | "provider" | "admin"
+      membership_plan: "monthly" | "annual"
+      membership_status: "active" | "expired" | "cancelled"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["customer", "provider", "admin"],
+      membership_plan: ["monthly", "annual"],
+      membership_status: ["active", "expired", "cancelled"],
+    },
+  },
+} as const
