@@ -59,7 +59,6 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
   const [subServiceDetails, setSubServiceDetails] = useState<SubService | null>(null);
   const [addressBookingData, setAddressBookingData] = useState<any>(null);
   const [bookingCharge, setBookingCharge] = useState<number>(0);
-  const [bookingChargeTransactionId, setBookingChargeTransactionId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingReference, setBookingReference] = useState<string>("");
   const [selectedProviderName, setSelectedProviderName] = useState<string>("");
@@ -176,6 +175,8 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
     // Store all booking details including phone
     setAddressBookingData({
       ...formData,
+      fullName: profile?.full_name || '',
+      email: profile?.email || user?.email || '',
       phone: formData.phone || profile?.phone || ''
     });
     
@@ -226,9 +227,8 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
   };
 
   const handleBookingChargePayment = async (transactionId: string) => {
-    setBookingChargeTransactionId(transactionId);
     toast({ title: "Booking charge paid successfully!" });
-    await handleConfirmBooking(); // Process booking
+    await handleConfirmBooking(transactionId); // Process booking with the confirmed payment
     setCurrentStep(7); // Go to confirmation step
   };
 
@@ -238,8 +238,8 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
     setCurrentStep(7); // Go to confirmation step
   };
 
-  const handleConfirmBooking = async () => {
-    await processBooking(addressBookingData.paymentMethod || 'cash_on_delivery');
+  const handleConfirmBooking = async (chargeTransactionId?: string) => {
+    await processBooking(addressBookingData.paymentMethod || 'cash_on_delivery', chargeTransactionId);
     clearDraft(); // Clear draft after successful booking
   };
 
@@ -339,7 +339,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
     return breadcrumbs;
   };
 
-  const processBooking = async (paymentMethod: string) => {
+  const processBooking = async (paymentMethod: string, chargeTransactionId?: string) => {
     try {
       setIsProcessing(true);
       
@@ -382,7 +382,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
           customer_phone: customerPhone,
           payment_method: paymentMethod,
           booking_charge: bookingCharge,
-          booking_charge_status: isPro ? 'waived' : (bookingChargeTransactionId ? 'paid' : 'pending'),
+          booking_charge_status: isPro ? 'waived' : (chargeTransactionId ? 'paid' : 'pending'),
           is_pro_member: isPro
         })
         .select()

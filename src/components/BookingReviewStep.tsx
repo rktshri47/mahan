@@ -34,6 +34,11 @@ export function BookingReviewStep({
 
   React.useEffect(() => {
     const fetchProvider = async () => {
+      if (providerId === 'admin-assigned') {
+        setProviderName('Admin will assign best available provider');
+        return;
+      }
+
       if (providerId) {
         const { data } = await supabase
           .from('service_providers')
