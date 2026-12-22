@@ -27,8 +27,11 @@ import {
   BarChart3,
   Search,
   Filter,
-  FileText
+  FileText,
+  LogOut,
+  Home
 } from 'lucide-react';
+import { Link } from '@/lib/router-compat';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -101,7 +104,7 @@ interface User {
 }
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [stats, setStats] = useState<AdminStats>({
     totalBookings: 0,
     totalProviders: 0,
@@ -308,6 +311,11 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success('Signed out successfully');
+  };
+
   const handleNotificationMarkAsRead = (notificationId: string) => {
     setNotifications(prev => 
       prev.map(notification => 
@@ -441,6 +449,12 @@ const AdminDashboard = () => {
                 </h1>
               </div>
               <div className="flex items-center gap-3">
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/">
+                    <Home className="h-4 w-4" />
+                    Back to Website
+                  </Link>
+                </Button>
                 <Button variant="outline" size="sm">
                   <Settings className="h-4 w-4 mr-2" />
                   Settings
@@ -448,6 +462,10 @@ const AdminDashboard = () => {
                 <Button size="sm">
                   <BarChart3 className="h-4 w-4 mr-2" />
                   Export Report
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
                 </Button>
               </div>
             </div>
