@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Heart, Menu, X, LogOut, User, Settings, Users, Crown } from "lucide-react";
+import { Heart, Menu, X, LogOut, User, UserCog, Settings, Users, Crown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/contexts/AuthContext";
@@ -118,6 +118,13 @@ const Header = () => {
                         )}
                        
                        <DropdownMenuItem asChild className="font-body cursor-pointer">
+                         <Link to="/profile" className="flex items-center">
+                           <UserCog className="w-4 h-4 mr-2" />
+                           My Profile
+                         </Link>
+                       </DropdownMenuItem>
+
+                       <DropdownMenuItem asChild className="font-body cursor-pointer">
                          <Link to="/dashboard" className="flex items-center">
                            <User className="w-4 h-4 mr-2" />
                            My Bookings
@@ -209,6 +216,13 @@ const Header = () => {
                         </Link>
                       )}
                      
+                     <Link to="/profile" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                       <Button variant="ghost" className="font-body justify-start w-full">
+                         <UserCog className="w-4 h-4 mr-2" />
+                         My Profile
+                       </Button>
+                     </Link>
+
                      <Link to="/dashboard" className="w-full" onClick={() => setIsMenuOpen(false)}>
                        <Button variant="ghost" className="font-body justify-start w-full">
                          <User className="w-4 h-4 mr-2" />
