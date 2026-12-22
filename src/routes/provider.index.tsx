@@ -170,7 +170,7 @@ const ProviderDashboard = () => {
       const totalBookings = bookingsData?.length || 0;
       const completedBookings = bookingsData?.filter(b => b.status === 'completed').length || 0;
       const totalEarnings = bookingsData?.filter(b => b.status === 'completed')
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0) || 0;
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0) || 0;
       
       setStats({
         totalBookings,
@@ -188,19 +188,19 @@ const ProviderDashboard = () => {
       
       const todayEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at).toDateString() === today.toDateString())
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const weeklyEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at) >= thisWeek)
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const monthlyEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at) >= thisMonth)
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const cashPayments = completedBookingsData
         .filter(b => b.payment_method === 'cash_on_delivery')
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const onlinePayments = totalEarnings - cashPayments;
 
@@ -410,7 +410,7 @@ const ProviderDashboard = () => {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${stats.totalEarnings}</div>
+              <div className="text-2xl font-bold">₹{stats.totalEarnings.toLocaleString('en-IN')}</div>
             </CardContent>
           </Card>
         </div>

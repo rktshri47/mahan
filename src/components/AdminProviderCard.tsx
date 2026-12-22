@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ProviderServices } from './ProviderServices';
 import { ProviderDeepDiveModal } from './ProviderDeepDiveModal';
+import type { ProviderStats } from '@/lib/provider-stats';
 
 interface Provider {
   id: string;
@@ -41,15 +42,13 @@ interface Provider {
 interface AdminProviderCardProps {
   provider: Provider;
   onUpdateStatus: (providerId: string, status: string) => void;
-  totalBookings?: number;
-  totalEarnings?: number;
+  stats: ProviderStats;
 }
 
 export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
   provider,
   onUpdateStatus,
-  totalBookings = 0,
-  totalEarnings = 0
+  stats
 }) => {
   const [showDeepDive, setShowDeepDive] = useState(false);
   const getStatusConfig = (status: string) => {
@@ -124,7 +123,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-muted-foreground" />
             <div>
-              <span className="text-sm font-medium">{totalBookings}</span>
+              <span className="text-sm font-medium">{stats.completedJobs}</span>
               <p className="text-xs text-muted-foreground">Jobs completed</p>
             </div>
           </div>
@@ -218,8 +217,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
         isOpen={showDeepDive}
         onClose={() => setShowDeepDive(false)}
         onUpdateStatus={onUpdateStatus}
-        totalBookings={totalBookings}
-        totalEarnings={totalEarnings}
+        stats={stats}
       />
     </Card>
   );

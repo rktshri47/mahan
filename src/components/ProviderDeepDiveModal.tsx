@@ -16,7 +16,6 @@ import {
   TrendingUp,
   Clock,
   Wrench,
-  BarChart3,
   CheckCircle,
   XCircle,
   AlertTriangle
@@ -26,6 +25,7 @@ import { ProviderJobHistory } from './ProviderJobHistory';
 import { JobDetailModal } from './JobDetailModal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import type { ProviderStats } from '@/lib/provider-stats';
 
 interface Provider {
   id: string;
@@ -83,8 +83,7 @@ interface ProviderDeepDiveModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpdateStatus: (providerId: string, status: string) => void;
-  totalBookings?: number;
-  totalEarnings?: number;
+  stats: ProviderStats;
 }
 
 export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
@@ -92,8 +91,7 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
   isOpen,
   onClose,
   onUpdateStatus,
-  totalBookings = 0,
-  totalEarnings = 0
+  stats
 }) => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [availability, setAvailability] = useState<ProviderAvailability[]>([]);
@@ -280,14 +278,14 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
                 <div className="text-center p-4 rounded-lg bg-muted/30">
                   <div className="flex items-center justify-center gap-1 text-lg font-semibold">
                     <Users className="h-5 w-5 text-muted-foreground" />
-                    {totalBookings}
+                    {stats.totalJobs}
                   </div>
                   <p className="text-xs text-muted-foreground">Total jobs</p>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-muted/30">
                   <div className="flex items-center justify-center gap-1 text-lg font-semibold">
                     <IndianRupee className="h-5 w-5 text-muted-foreground" />
-                    ₹{totalEarnings.toLocaleString()}
+                    ₹{stats.totalEarnings.toLocaleString('en-IN')}
                   </div>
                   <p className="text-xs text-muted-foreground">Total earnings</p>
                 </div>
@@ -438,11 +436,11 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Revenue Trend</CardTitle>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Earnings</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">₹{totalEarnings.toLocaleString()}</div>
-                    <p className="text-xs text-muted-foreground">Total lifetime earnings</p>
+                    <div className="text-2xl font-bold">₹{stats.totalEarnings.toLocaleString('en-IN')}</div>
+                    <p className="text-xs text-muted-foreground">From completed jobs</p>
                   </CardContent>
                 </Card>
                 
@@ -451,61 +449,25 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
                     <CardTitle className="text-sm font-medium text-muted-foreground">Job Success Rate</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">95%</div>
-                    <p className="text-xs text-muted-foreground">Completion rate</p>
+                    <div className="text-2xl font-bold">
+                      {stats.successRate === null ? '—' : `${stats.successRate}%`}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {stats.successRate === null ? 'No finished jobs yet' : 'Completed vs cancelled jobs'}
+                    </p>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Avg Response Time</CardTitle>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Jobs Completed</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">2.5h</div>
-                    <p className="text-xs text-muted-foreground">Time to accept jobs</p>
+                    <div className="text-2xl font-bold">{stats.completedJobs}</div>
+                    <p className="text-xs text-muted-foreground">Out of {stats.totalJobs} assigned</p>
                   </CardContent>
                 </Card>
               </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
-                    Performance Insights
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-3 bg-status-completed-bg/20 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-status-completed" />
-                      <span className="text-sm font-medium">High Customer Satisfaction</span>
-                    </div>
-                    <Badge variant="outline" className="bg-status-completed-bg text-status-completed">
-                      Excellent
-                    </Badge>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-3 bg-status-completed-bg/20 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-status-completed" />
-                      <span className="text-sm font-medium">Consistent Performance</span>
-                    </div>
-                    <Badge variant="outline" className="bg-status-completed-bg text-status-completed">
-                      Stable
-                    </Badge>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-3 bg-status-in-progress-bg/20 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-status-in-progress" />
-                      <span className="text-sm font-medium">Room for Improvement</span>
-                    </div>
-                    <Badge variant="outline" className="bg-status-in-progress-bg text-status-in-progress">
-                      Response Time
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           </TabsContent>
         </Tabs>

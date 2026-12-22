@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { AdminStatsCards } from '@/components/AdminStatsCards';
 import { AdminBookingCard } from '@/components/AdminBookingCard';
 import { AdminProviderCard } from '@/components/AdminProviderCard';
+import { computeProviderStats } from '@/lib/provider-stats';
 import { AdminAnalytics } from '@/components/AdminAnalytics';
 import { AdminNotifications } from '@/components/AdminNotifications';
 import { JobDetailModal } from '@/components/JobDetailModal';
@@ -528,8 +529,7 @@ const AdminDashboard = () => {
                         key={provider.id}
                         provider={provider}
                         onUpdateStatus={updateProviderStatus}
-                        totalBookings={Math.floor(Math.random() * 50) + 1}
-                        totalEarnings={Math.floor(Math.random() * 100000) + 10000}
+                        stats={computeProviderStats(bookings, provider.id)}
                       />
                     ))}
                   </div>
