@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { Heart, Menu, X, LogOut, User, UserCog, Settings, Users, Crown } from "lucide-react";
+import { Menu, X, LogOut, User, UserCog, Settings, Users, Crown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@/lib/router-compat";
+import mangalHandsLogo from "@/assets/mangal-hands-logo.png.asset.json";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useMembership } from "@/hooks/useMembership";
@@ -39,9 +40,11 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center space-x-2">
             <Link to="/" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                <Heart className="w-6 h-6 text-primary-foreground" />
-              </div>
+              <img
+                src={mangalHandsLogo.url}
+                alt="Mangal Hands logo"
+                className="h-11 w-11 rounded-lg object-contain shrink-0"
+              />
               <div className="flex flex-col">
                 <span className="text-2xl font-heading font-bold">
                   <span className="text-primary">Mangal</span>

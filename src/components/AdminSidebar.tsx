@@ -10,6 +10,7 @@ import {
   IndianRupee
 } from 'lucide-react';
 import { useLocation, useNavigate } from '@/lib/router-compat';
+import mangalHandsLogo from '@/assets/mangal-hands-logo.png.asset.json';
 import {
   Sidebar,
   SidebarContent,
@@ -52,6 +53,18 @@ export function AdminSidebar({ activeSection, onSectionChange, notificationCount
   return (
     <Sidebar collapsible="icon" className="border-r">
       <SidebarContent>
+        <div className="flex items-center gap-2.5 border-b border-border px-3 py-3">
+          <img
+            src={mangalHandsLogo.url}
+            alt="Mangal Hands logo"
+            className="h-8 w-8 rounded-md object-contain shrink-0"
+          />
+          {!collapsed && (
+            <span className="font-heading text-base font-bold text-foreground truncate">
+              Mangal Hands
+            </span>
+          )}
+        </div>
         <SidebarGroup>
           <SidebarGroupLabel className={collapsed ? 'opacity-0' : ''}>
             Admin Panel

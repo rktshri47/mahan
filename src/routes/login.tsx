@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Loader2, Mail, Phone } from "lucide-react";
 import { Link } from "@/lib/router-compat";
+import mangalHandsLogo from "@/assets/mangal-hands-logo.png.asset.json";
 import {
   InputOTP,
   InputOTPGroup,
@@ -305,7 +306,12 @@ const UnifiedAuth = () => {
         </Link>
 
         <Card className="border-2 shadow-lg">
-          <CardHeader className="space-y-1">
+          <CardHeader className="space-y-2 items-center">
+            <img
+              src={mangalHandsLogo.url}
+              alt="Mangal Hands logo"
+              className="h-14 w-14 rounded-xl object-contain"
+            />
             <CardTitle className="text-2xl font-heading text-center">Welcome to Mangal Hands</CardTitle>
             <CardDescription className="text-center">
               Enter your email or phone number to continue

@@ -1,5 +1,6 @@
-import { Heart, Mail, Phone, MapPin, MessageCircle, Smartphone } from "lucide-react";
+import { Mail, Phone, MapPin, MessageCircle, Smartphone } from "lucide-react";
 import { Link } from "@/lib/router-compat";
+import mangalHandsLogo from "@/assets/mangal-hands-logo.png.asset.json";
 import { CONTACT_INFO } from "@/lib/contact";
 
 const Footer = () => {
@@ -9,10 +10,12 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 mb-10">
           {/* Company Info */}
           <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-hero-gradient rounded-full flex items-center justify-center">
-                <Heart className="w-6 h-6 text-primary-foreground" />
-              </div>
+            <div className="flex items-center space-x-3">
+              <img
+                src={mangalHandsLogo.url}
+                alt="Mangal Hands logo"
+                className="h-11 w-11 rounded-lg bg-background p-1 object-contain shrink-0"
+              />
               <span className="text-2xl font-heading font-bold">Mangal Hands</span>
             </div>
             <p className="font-body text-sm leading-relaxed text-background/80 max-w-sm">
