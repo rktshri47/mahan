@@ -38,3 +38,4 @@ use the editor.
 - **Roles come from `user_roles` via `has_role` / `get_current_user_role`.** Catalogue, blog and billing writes are admin-only in the database. Why: the browser cannot be trusted with role checks.
 - **Database rows are nullable where the schema is.** Local interfaces that hold query results use `| null` and handle it at the point of use. Why: strict TypeScript, no casts or `@ts-nocheck`.
 - **Provider photos sit in a private bucket** and are shown through long-lived signed links created at upload. Why: public buckets are not allowed in this workspace.
+- **Wallet balances move only through database functions** (`wallet_post_entry` and the admin/provider functions that call it), each writing a `wallet_ledger` row; app code never updates `provider_wallets` or booking commission fields directly. Why: every balance change must be auditable and tamper-proof.

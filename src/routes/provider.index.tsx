@@ -10,7 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, Clock, MapPin, Star, TrendingUp, Users, IndianRupee, Settings } from 'lucide-react';
+import { Calendar, Clock, MapPin, Star, TrendingUp, Users, IndianRupee, Settings, AlertTriangle } from 'lucide-react';
+import { Link } from '@/lib/router-compat';
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import Header from '@/components/Header';
 import PaymentConfirmationModal from '@/components/PaymentConfirmationModal';
@@ -58,6 +61,7 @@ interface ProviderProfile {
   average_rating: number | null;
   total_reviews: number | null;
   status: string;
+  verification_notes?: string | null;
   created_at: string;
   profile_photo_url?: string | null;
   address?: string | null;
@@ -82,6 +86,9 @@ const ProviderDashboard = () => {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [providerProfile, setProviderProfile] = useState<ProviderProfile | null>(null);
+  const [declineBooking, setDeclineBooking] = useState<Booking | null>(null);
+  const [declineReason, setDeclineReason] = useState('');
+  const [declining, setDeclining] = useState(false);
   const [earningsData, setEarningsData] = useState({
     todayEarnings: 0,
     weeklyEarnings: 0,
@@ -182,6 +189,7 @@ const ProviderDashboard = () => {
       // Calculate earnings data
       const today = new Date();
       const thisWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
       const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
       const completedBookingsData = bookingsData?.filter(b => b.status === 'completed') || [];
@@ -214,7 +222,13 @@ const ProviderDashboard = () => {
         paymentMethods: { cash: cashPayments, online: onlinePayments },
         recentEarnings: [
           { date: 'Today', amount: todayEarnings, jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at).toDateString() === today.toDateString()).length },
-          { date: 'Yesterday', amount: 0, jobCount: 0 }, // Placeholder
+          {
+            date: 'Yesterday',
+            amount: completedBookingsData
+              .filter(b => new Date(b.completed_at || b.created_at).toDateString() === yesterday.toDateString())
+              .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0),
+            jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at).toDateString() === yesterday.toDateString()).length
+          },
           { date: 'This Week', amount: weeklyEarnings, jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at) >= thisWeek).length }
         ]
       });
@@ -282,11 +296,34 @@ const ProviderDashboard = () => {
     }
   };
 
+  const confirmDecline = async () => {
+    if (!declineBooking) return;
+    if (declineReason.trim().length < 3) {
+      toast.error('Please give a short reason for declining.');
+      return;
+    }
+    setDeclining(true);
+    try {
+      const { error } = await supabase.rpc('provider_decline_booking', {
+        p_booking_id: declineBooking.id,
+        p_reason: declineReason.trim(),
+      });
+      if (error) throw error;
+      toast.success('Job declined. It has been sent back to the admin for reassignment.');
+      setDeclineBooking(null);
+      setDeclineReason('');
+      fetchProviderData();
+    } catch (error) {
+      console.error('Error declining booking:', error);
+      toast.error('Could not decline this job. Please try again.');
+    } finally {
+      setDeclining(false);
+    }
+  };
+
   const handleCompleteBooking = (booking: Booking) => {
-    // Set default values for payment if not present
     const bookingWithDefaults = {
       ...booking,
-      total_amount: booking.total_amount || 50, // Default amount
       payment_method: booking.payment_method || 'cash_on_delivery' // Default payment method
     };
     setSelectedBooking(bookingWithDefaults);
@@ -353,6 +390,77 @@ const ProviderDashboard = () => {
           <div className="text-center">
             <div className="animate-pulse">Loading provider dashboard...</div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!providerProfile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <Card>
+            <CardHeader>
+              <CardTitle>No provider application found</CardTitle>
+              <CardDescription>
+                Submit your provider application to start receiving jobs.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild>
+                <Link to="/provider/register">Apply as a provider</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (providerProfile.status !== 'approved') {
+    const statusInfo =
+      providerProfile.status === 'pending'
+        ? {
+            title: 'Your application is under review',
+            text: 'Our team is checking your details. You can receive and accept jobs once your application is approved. Meanwhile, you can keep your profile up to date below.',
+          }
+        : providerProfile.status === 'rejected'
+          ? {
+              title: 'Your application was not approved',
+              text: 'Please review the note below, update your profile and contact us for a fresh review.',
+            }
+          : {
+              title: 'Your provider account is suspended',
+              text: 'You cannot receive or accept jobs right now. Please contact us for help.',
+            };
+
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8 space-y-6">
+          <Card className="border-accent/30 bg-accent/5">
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <AlertTriangle className="w-5 h-5 text-accent shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <h1 className="font-heading font-semibold text-lg text-foreground">{statusInfo.title}</h1>
+                  <p className="text-sm text-muted-foreground">{statusInfo.text}</p>
+                  {providerProfile.verification_notes && (
+                    <p className="text-sm text-foreground pt-2">
+                      <span className="font-medium">Note from admin: </span>
+                      {providerProfile.verification_notes}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <ProviderProfileManagement
+            profile={providerProfile}
+            onUpdateProfile={updateProviderProfile}
+          />
         </div>
       </div>
     );
@@ -445,6 +553,7 @@ const ProviderDashboard = () => {
                     booking={booking}
                     onUpdateStatus={updateBookingStatus}
                     onCompleteWithPayment={handleCompleteBooking}
+                    onDecline={(b) => { setDeclineReason(''); setDeclineBooking(b); }}
                   />
                 ))
             )}
@@ -510,6 +619,35 @@ const ProviderDashboard = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <Dialog
+          open={declineBooking !== null}
+          onOpenChange={(open) => { if (!open) setDeclineBooking(null); }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Decline this job?</DialogTitle>
+              <DialogDescription>
+                The booking will not be cancelled. It goes back to the admin, who will assign another provider.
+              </DialogDescription>
+            </DialogHeader>
+            <Textarea
+              value={declineReason}
+              onChange={(e) => setDeclineReason(e.target.value)}
+              placeholder="Reason for declining"
+              aria-label="Reason for declining"
+              rows={3}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeclineBooking(null)} disabled={declining}>
+                Keep job
+              </Button>
+              <Button onClick={confirmDecline} disabled={declining}>
+                {declining ? 'Declining...' : 'Decline job'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <PaymentConfirmationModal
           open={paymentModalOpen}

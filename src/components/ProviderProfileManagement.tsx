@@ -390,29 +390,6 @@ export function ProviderProfileManagement({
         </Card>
       </div>
 
-      {/* Profile Status Information */}
-      {profile.status !== 'approved' && (
-        <Card className="border-accent/20 bg-accent/5">
-          <CardContent className="pt-6">
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-accent rounded-full mt-2"></div>
-              <div>
-                <h4 className="font-medium text-accent mb-1">Profile Status: {profile.status}</h4>
-                {profile.status === 'pending' && (
-                  <p className="text-sm text-muted-foreground">
-                    Your profile is under review. You'll be notified once it's approved and you can start accepting bookings.
-                  </p>
-                )}
-                {profile.status === 'rejected' && (
-                  <p className="text-sm text-muted-foreground">
-                    Your profile needs updates before approval. Please review your information and contact support if needed.
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

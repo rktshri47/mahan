@@ -30,6 +30,27 @@ const ProviderRegistration = () => {
   const [loading, setLoading] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [existingApplication, setExistingApplication] = useState<{ business_name: string; status: string } | null>(null);
+  const [checkingApplication, setCheckingApplication] = useState(true);
+
+  // One application per account: show its status instead of a second form
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    supabase
+      .from('service_providers')
+      .select('business_name, status')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active) return;
+        setExistingApplication(data);
+        setCheckingApplication(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
   const [formData, setFormData] = useState({
     businessName: '',
     contactPhone: '',
@@ -205,13 +226,55 @@ const ProviderRegistration = () => {
       console.error('Error registering provider:', error);
       toast({
         title: "Registration failed",
-        description: error.message || "Failed to submit your provider application. Please try again.",
+        description: error?.code === '23505'
+          ? "You have already submitted a provider application from this account."
+          : error.message || "Failed to submit your provider application. Please try again.",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
   };
+
+  if (checkingApplication) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-16 text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (existingApplication) {
+    const statusText: Record<string, string> = {
+      pending: 'Your application is under review. We will let you know once it is approved.',
+      approved: 'Your application is approved. You can manage your jobs from the provider dashboard.',
+      rejected: 'Your application was not approved. Open the dashboard to see the note and update your profile.',
+      suspended: 'Your provider account is suspended. Please contact us for help.',
+    };
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl">You have already applied</CardTitle>
+                <CardDescription>
+                  {existingApplication.business_name} — {statusText[existingApplication.status] ?? `Status: ${existingApplication.status}`}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={() => navigate('/provider')}>Go to provider dashboard</Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

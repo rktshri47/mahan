@@ -29,6 +29,13 @@
       "when": 1797845197714,
       "tag": "0003_limit_provider_schedule_and_area_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798457021565,
+      "tag": "0004_provider_fixes_and_wallet_foundation",
+      "breakpoints": true
     }
   ]
 }

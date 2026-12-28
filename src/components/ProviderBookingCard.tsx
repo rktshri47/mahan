@@ -52,7 +52,11 @@ interface ProviderBookingCardProps {
   booking: Booking;
   onUpdateStatus?: (bookingId: string, status: string) => void;
   onCompleteWithPayment?: (booking: Booking) => void;
+  onDecline?: (booking: Booking) => void;
 }
+
+const formatAmount = (amount?: number | null) =>
+  amount != null ? `₹${amount.toLocaleString('en-IN')}` : 'To be confirmed';
 
 const getStatusConfig = (status: string) => {
   switch (status) {
@@ -94,7 +98,7 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment }: ProviderBookingCardProps) {
+export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment, onDecline }: ProviderBookingCardProps) {
   const [customerOpen, setCustomerOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -187,7 +191,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
               <Button 
                 size="sm" 
                 variant="outline"
-                onClick={() => onUpdateStatus?.(booking.id, 'cancelled')}
+                onClick={() => onDecline?.(booking)}
                 className="border-status-cancelled text-status-cancelled hover:bg-status-cancelled-bg"
               >
                 Decline
@@ -298,7 +302,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <span className="text-sm text-muted-foreground">Service Amount</span>
-                      <p className="text-lg font-bold text-foreground">₹{booking.total_amount || 50}</p>
+                      <p className="text-lg font-bold text-foreground">{formatAmount(booking.total_amount)}</p>
                     </div>
                     <div>
                       <span className="text-sm text-muted-foreground">Payment Method</span>
@@ -311,7 +315,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Payment Status</span>
                         <Badge 
-                          className={booking.payment_status === 'confirmed' 
+                          className={booking.payment_status === 'completed' 
                             ? 'bg-status-completed text-status-completed-bg' 
                             : 'bg-status-in-progress text-status-in-progress-bg'
                           }
@@ -332,7 +336,9 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                   <div className="bg-status-in-progress-bg border border-status-in-progress rounded-lg p-3">
                     <h5 className="font-medium text-status-in-progress mb-1">Cash Collection Instructions</h5>
                     <p className="text-sm text-status-in-progress">
-                      Collect ₹{booking.total_amount || 50} in cash from customer upon completion. 
+                      {booking.total_amount != null
+                        ? `Collect ${formatAmount(booking.total_amount)} in cash from customer upon completion. `
+                        : 'Collect the agreed amount in cash from customer upon completion. '}
                       Confirm payment received to complete the job.
                     </p>
                   </div>
