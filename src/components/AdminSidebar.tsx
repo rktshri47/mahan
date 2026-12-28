@@ -7,7 +7,8 @@ import {
   FileText, 
   TrendingUp, 
   Bell,
-  IndianRupee
+  IndianRupee,
+  Wallet
 } from 'lucide-react';
 import { useLocation, useNavigate } from '@/lib/router-compat';
 import mangalHandsLogo from '@/assets/mangal-hands-logo.png.asset.json';
@@ -37,6 +38,7 @@ const navigationItems = [
   { id: 'users', label: 'Users', icon: Users },
   { id: 'services', label: 'Services', icon: Settings },
   { id: 'charges', label: 'Service Charges', icon: IndianRupee },
+  { id: 'wallets', label: 'Wallets & Credits', icon: Wallet },
   { id: 'blog', label: 'Blog', icon: FileText },
   { id: 'analytics', label: 'Analytics', icon: TrendingUp },
   { id: 'notifications', label: 'Alerts', icon: Bell },

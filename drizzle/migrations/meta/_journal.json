@@ -36,6 +36,20 @@
       "when": 1798457021565,
       "tag": "0004_provider_fixes_and_wallet_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798457454350,
+      "tag": "0005_wallet_rules_and_booking_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798457589899,
+      "tag": "0006_wallet_rules_optional_minimum",
+      "breakpoints": true
     }
   ]
 }

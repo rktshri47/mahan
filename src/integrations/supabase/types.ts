@@ -1351,6 +1351,8 @@ export type Database = {
           default_commission: number
           id: boolean
           min_balance: number
+          recharge_payee_name: string | null
+          recharge_upi_id: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1360,6 +1362,8 @@ export type Database = {
           default_commission?: number
           id?: boolean
           min_balance?: number
+          recharge_payee_name?: string | null
+          recharge_upi_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1368,6 +1372,8 @@ export type Database = {
           default_commission?: number
           id?: boolean
           min_balance?: number
+          recharge_payee_name?: string | null
+          recharge_upi_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1419,6 +1425,18 @@ export type Database = {
         Args: { p_approve: boolean; p_notes: string; p_request_id: string }
         Returns: boolean
       }
+      admin_set_booking_commission: {
+        Args: { p_amount: number; p_booking_id: string; p_waive: boolean }
+        Returns: string
+      }
+      admin_set_wallet_rules: {
+        Args: {
+          p_frozen?: boolean
+          p_min_balance_override?: number
+          p_provider_id: string
+        }
+        Returns: boolean
+      }
       confirm_payment_and_complete_booking: {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
@@ -1443,6 +1461,10 @@ export type Database = {
       provider_decline_booking: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: boolean
+      }
+      wallet_accept_block_reason: {
+        Args: { p_provider_id: string }
+        Returns: string
       }
       wallet_post_entry: {
         Args: {

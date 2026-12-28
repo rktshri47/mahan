@@ -20,6 +20,8 @@ import PaymentConfirmationModal from '@/components/PaymentConfirmationModal';
 import { ProviderBookingCard } from '@/components/ProviderBookingCard';
 import { ProviderEarningsDashboard } from '@/components/ProviderEarningsDashboard';
 import { ProviderProfileManagement } from '@/components/ProviderProfileManagement';
+import { ProviderWallet } from '@/components/ProviderWallet';
+import { acceptBlockReason } from '@/lib/wallet';
 
 interface Booking {
   id: string;
@@ -41,6 +43,8 @@ interface Booking {
   completed_at?: string | null;
   payment_status?: string | null;
   payment_confirmed_at?: string | null;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface ProviderStats {
@@ -87,6 +91,9 @@ const ProviderDashboard = () => {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [providerProfile, setProviderProfile] = useState<ProviderProfile | null>(null);
   const [declineBooking, setDeclineBooking] = useState<Booking | null>(null);
+  const [acceptBlocked, setAcceptBlocked] = useState<string | null>(null);
+  const [walletRefreshKey, setWalletRefreshKey] = useState(0);
+  const [activeTab, setActiveTab] = useState('active');
   const [declineReason, setDeclineReason] = useState('');
   const [declining, setDeclining] = useState(false);
   const [earningsData, setEarningsData] = useState({
@@ -163,6 +170,14 @@ const ProviderDashboard = () => {
       };
 
       setProviderProfile(transformedProfile);
+
+      // Wallet: can this provider accept new jobs right now?
+      const [{ data: walletRow }, { data: walletSettings }] = await Promise.all([
+        supabase.from('provider_wallets').select('balance, min_balance_override, status').eq('provider_id', providerData.id).maybeSingle(),
+        supabase.from('wallet_settings').select('min_balance').maybeSingle(),
+      ]);
+      setAcceptBlocked(acceptBlockReason(walletRow, walletSettings));
+      setWalletRefreshKey((key) => key + 1);
 
       // Get assigned bookings with payment and amount info
       const { data: bookingsData } = await supabase
@@ -293,6 +308,11 @@ const ProviderDashboard = () => {
       fetchProviderData();
     } catch (error) {
       console.error('Error updating booking status:', error);
+      toast.error(
+        error instanceof Object && 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : 'Could not update this job. Please try again.'
+      );
     }
   };
 
@@ -524,10 +544,24 @@ const ProviderDashboard = () => {
         </div>
 
         {/* Bookings Management */}
-        <Tabs defaultValue="active" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+        {acceptBlocked && (
+          <Card className="mb-6 border-status-cancelled/30 bg-status-cancelled-bg">
+            <CardContent className="py-4">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <p className="min-w-0 text-sm text-status-cancelled">{acceptBlocked}</p>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setActiveTab('wallet')}>
+                  Open wallet
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-6">
             <TabsTrigger value="active">Active Jobs</TabsTrigger>
             <TabsTrigger value="completed">Completed</TabsTrigger>
+            <TabsTrigger value="wallet">Wallet</TabsTrigger>
             <TabsTrigger value="earnings">Earnings</TabsTrigger>
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="availability">Availability</TabsTrigger>
@@ -554,6 +588,7 @@ const ProviderDashboard = () => {
                     onUpdateStatus={updateBookingStatus}
                     onCompleteWithPayment={handleCompleteBooking}
                     onDecline={(b) => { setDeclineReason(''); setDeclineBooking(b); }}
+                    acceptBlockedReason={acceptBlocked}
                   />
                 ))
             )}
@@ -580,6 +615,13 @@ const ProviderDashboard = () => {
                   />
                 ))
             )}
+          </TabsContent>
+
+          <TabsContent value="wallet" className="space-y-4">
+            <ProviderWallet
+              providerId={providerProfile.id}
+              refreshKey={walletRefreshKey}
+            />
           </TabsContent>
 
           <TabsContent value="earnings" className="space-y-4">

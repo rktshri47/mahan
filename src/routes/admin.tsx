@@ -45,6 +45,9 @@ import { JobDetailModal } from '@/components/JobDetailModal';
 import BlogManagement from '@/components/BlogManagement';
 import ServicesManagement from '@/components/ServicesManagement';
 import { ServiceChargesManagement } from '@/components/ServiceChargesManagement';
+import { AdminWallets } from '@/components/AdminWallets';
+import { BookingCommissionControl } from '@/components/BookingCommissionControl';
+import { acceptBlockReason } from '@/lib/wallet';
 
 interface AdminStats {
   totalBookings: number;
@@ -90,6 +93,8 @@ interface Booking {
   assigned_by?: string | null;
   customer_rating?: number | null;
   customer_review?: string | null;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface User {
@@ -118,6 +123,8 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [approvedProviders, setApprovedProviders] = useState<Provider[]>([]);
+  const [blockedProviderIds, setBlockedProviderIds] = useState<Set<string>>(new Set());
+  const [defaultCommission, setDefaultCommission] = useState(0);
   // Separate filter states for each tab
   const [providersSearchTerm, setProvidersSearchTerm] = useState('');
   const [providersStatusFilter, setProvidersStatusFilter] = useState<string>('all');
@@ -184,6 +191,19 @@ const AdminDashboard = () => {
       const { data: allRolesData } = await supabase
         .from('user_roles')
         .select('user_id, role, created_at');
+
+      // Wallets: which providers cannot accept new jobs right now
+      const [{ data: walletRows }, { data: walletSettings }] = await Promise.all([
+        supabase.from('provider_wallets').select('provider_id, balance, min_balance_override, status'),
+        supabase.from('wallet_settings').select('min_balance, default_commission').maybeSingle(),
+      ]);
+      const walletByProvider = new Map((walletRows || []).map(w => [w.provider_id, w]));
+      setBlockedProviderIds(new Set(
+        (providersData || [])
+          .filter(p => acceptBlockReason(walletByProvider.get(p.id) ?? null, walletSettings) !== null)
+          .map(p => p.id)
+      ));
+      setDefaultCommission(walletSettings?.default_commission ?? 0);
 
       setBookings(bookingsData || []);
       setProviders(providersData || []);
@@ -589,6 +609,7 @@ const AdminDashboard = () => {
                               <TableHead>Date</TableHead>
                               <TableHead>Status</TableHead>
                               <TableHead>Provider</TableHead>
+                              <TableHead>Commission</TableHead>
                               <TableHead>Actions</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -621,6 +642,20 @@ const AdminDashboard = () => {
                                     )}
                                   </TableCell>
                                   <TableCell>
+                                    {booking.status === 'cancelled' ? (
+                                      <span className="text-sm text-muted-foreground">—</span>
+                                    ) : (
+                                      <BookingCommissionControl
+                                        bookingId={booking.id}
+                                        bookingReference={booking.booking_reference}
+                                        commissionAmount={booking.commission_amount ?? null}
+                                        commissionStatus={booking.commission_status ?? 'pending'}
+                                        defaultCommission={defaultCommission}
+                                        onSaved={fetchAdminData}
+                                      />
+                                    )}
+                                  </TableCell>
+                                  <TableCell>
                                     {!booking.provider_id && booking.status === 'submitted' && approvedProviders.length > 0 ? (
                                       <Select onValueChange={(providerId) => assignProviderToBooking(booking.id, providerId)}>
                                         <SelectTrigger className="w-[180px]">
@@ -631,7 +666,7 @@ const AdminDashboard = () => {
                                             <SelectItem key={provider.id} value={provider.id}>
                                               <div className="flex items-center space-x-2">
                                                 <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}</span>
+                                                <span>{provider.business_name}{blockedProviderIds.has(provider.id) ? ' · low wallet balance' : ''}</span>
                                               </div>
                                             </SelectItem>
                                           ))}
@@ -647,7 +682,7 @@ const AdminDashboard = () => {
                                             <SelectItem key={provider.id} value={provider.id}>
                                               <div className="flex items-center space-x-2">
                                                 <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}</span>
+                                                <span>{provider.business_name}{blockedProviderIds.has(provider.id) ? ' · low wallet balance' : ''}</span>
                                               </div>
                                             </SelectItem>
                                           ))}
@@ -798,6 +833,11 @@ const AdminDashboard = () => {
               {/* Service Charges Section */}
               {activeTab === 'charges' && (
                 <ServiceChargesManagement />
+              )}
+
+              {/* Wallets & Credits Section */}
+              {activeTab === 'wallets' && (
+                <AdminWallets />
               )}
 
               {/* Analytics Section */}

@@ -46,6 +46,8 @@ interface Booking {
   payment_confirmed_at?: string | null;
   customer_rating?: number;
   customer_review?: string;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface ProviderBookingCardProps {
@@ -53,7 +55,18 @@ interface ProviderBookingCardProps {
   onUpdateStatus?: (bookingId: string, status: string) => void;
   onCompleteWithPayment?: (booking: Booking) => void;
   onDecline?: (booking: Booking) => void;
+  /** Set when the wallet rules stop this provider from accepting new jobs. */
+  acceptBlockedReason?: string | null;
 }
+
+const commissionText = (booking: Booking): string => {
+  if (booking.commission_status === 'waived') return 'No commission on this job';
+  if (booking.commission_amount == null) return 'Commission: to be set by admin';
+  const amount = `₹${booking.commission_amount.toLocaleString('en-IN')}`;
+  return booking.commission_status === 'deducted'
+    ? `Commission charged: ${amount}`
+    : `Commission on completion: ${amount}`;
+};
 
 const formatAmount = (amount?: number | null) =>
   amount != null ? `₹${amount.toLocaleString('en-IN')}` : 'To be confirmed';
@@ -98,7 +111,7 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment, onDecline }: ProviderBookingCardProps) {
+export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment, onDecline, acceptBlockedReason }: ProviderBookingCardProps) {
   const [customerOpen, setCustomerOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -176,6 +189,10 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">{commissionText(booking)}</p>
+        {booking.status === 'assigned' && acceptBlockedReason && (
+          <p className="text-sm text-status-cancelled">Recharge your wallet to accept this job.</p>
+        )}
         {/* Action Buttons */}
         <div className="flex gap-2 flex-wrap">
           {booking.status === 'assigned' && (
@@ -183,6 +200,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
               <Button 
                 size="sm" 
                 onClick={() => onUpdateStatus?.(booking.id, 'accepted')}
+                disabled={Boolean(acceptBlockedReason)}
                 className="bg-status-accepted hover:bg-status-accepted/90"
               >
                 <CheckCircle2 className="w-4 h-4 mr-1" />
