@@ -1,0 +1,9 @@
+{
+  "name": "Mangal Hands",
+  "short_name": "Mangal Hands",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
+}

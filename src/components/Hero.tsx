@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import heroAsset from "@/assets/mangal-hero-diya.jpg.asset.json";
+import { CONTACT_INFO } from "@/lib/contact";
 
 const Hero = () => {
   return (
@@ -29,7 +30,7 @@ const Hero = () => {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-12 rounded-full bg-card px-6 font-body text-sm">
-                <a href="https://wa.me/918299680646?text=Namaste%20Mangal%20Hands!%20Mujhe%20aapki%20service%20ke%20baare%20mein%20jaankari%20chahiye." target="_blank" rel="noopener noreferrer">
+                <a href={CONTACT_INFO.whatsappHref} target="_blank" rel="noopener noreferrer">
                   <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
                   Chat on WhatsApp
                 </a>

@@ -11,6 +11,7 @@ import { useLocation } from "@/contexts/LocationContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { matchProvidersForBooking, NEARBY_RADIUS_KM } from "@/lib/provider-matching";
+import { CONTACT_INFO } from "@/lib/contact";
 
 interface Provider {
   id: string;
@@ -283,17 +284,17 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
                   Contact our support team directly:
                 </p>
                 <div className="flex flex-col gap-2 text-sm">
-                  <a href="tel:+919876543210" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.phoneHref} className="flex items-center gap-2 text-primary hover:underline">
                     <Phone className="w-4 h-4" />
-                    <span>Call: +91 98765 43210</span>
+                    <span>Call: {CONTACT_INFO.phoneDisplay}</span>
                   </a>
-                  <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline">
                     <Users className="w-4 h-4" />
-                    <span>WhatsApp: +91 98765 43210</span>
+                    <span>WhatsApp: {CONTACT_INFO.phoneDisplay}</span>
                   </a>
-                  <a href="mailto:support@mangalman.in" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.emailHref} className="flex items-center gap-2 text-primary hover:underline">
                     <Mail className="w-4 h-4" />
-                    <span>Email: support@mangalman.in</span>
+                    <span>Email: {CONTACT_INFO.email}</span>
                   </a>
                 </div>
               </div>

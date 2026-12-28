@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mangalhands.app",
+      "sha256_cert_fingerprints": [
+        "21:65:20:61:B5:B3:64:3F:FB:F1:D0:08:D2:CF:E1:08:06:CC:8B:60:7E:D9:E4:92:36:ED:91:62:50:D9:B6:DA",
+        "33:70:1F:02:C7:CF:05:48:2B:F7:58:4B:FD:F2:C4:22:8B:A8:C0:3A:C1:38:CC:DC:AE:C9:1D:1F:E6:67:BA:1E",
+        "C7:6A:D2:0B:8C:9D:1D:A2:9B:06:CA:89:0C:F3:38:E8:8E:B6:EC:44:90:89:92:93:8E:71:3C:8A:95:FA:B3:77"
+      ]
+    }
+  }
+]
