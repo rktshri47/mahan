@@ -39,3 +39,5 @@ use the editor.
 - **Database rows are nullable where the schema is.** Local interfaces that hold query results use `| null` and handle it at the point of use. Why: strict TypeScript, no casts or `@ts-nocheck`.
 - **Provider photos sit in a private bucket** and are shown through long-lived signed links created at upload. Why: public buckets are not allowed in this workspace.
 - **Wallet balances move only through database functions** (`wallet_post_entry` and the admin/provider functions that call it), each writing a `wallet_ledger` row; app code never updates `provider_wallets` or booking commission fields directly. Why: every balance change must be auditable and tamper-proof.
+
+- **KYC documents are separate from public provider profiles.** Store private file paths in owner/admin-only document rows and create short-lived signed links on authenticated clicks. Why: identity documents must never become publicly shareable profile fields.

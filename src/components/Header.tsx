@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "@/lib/router-compat";
 import mangalHandsLogo from "@/assets/mangal-hands-logo.png.asset.json";
 import { useAuth } from "@/contexts/AuthContext";
+import { visibleEmail } from "@/lib/profile";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useMembership } from "@/hooks/useMembership";
 import { useToast } from "@/hooks/use-toast";
@@ -71,7 +72,7 @@ const Header = () => {
             <a href="#contact" className="font-body text-foreground hover:text-primary transition-colors">
               Contact
             </a>
-            {user && !roleLoading && !hasRole('provider') && !hasRole('admin') && (
+            {(!user || (!roleLoading && !hasRole('provider') && !hasRole('admin'))) && (
               <Link to="/provider/register" className="font-body text-foreground hover:text-primary transition-colors">
                 Become a Provider
               </Link>
@@ -97,7 +98,7 @@ const Header = () => {
                   </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="w-56 bg-background/95 backdrop-blur-xs border shadow-lg">
                        <DropdownMenuLabel className="font-body">
-                         {user.email}
+                         {visibleEmail(user.email) ?? "Phone account"}
                        </DropdownMenuLabel>
                        <DropdownMenuSeparator />
                        
@@ -188,7 +189,7 @@ const Header = () => {
               <a href="#contact" className="font-body text-foreground hover:text-primary transition-colors">
                 Contact
               </a>
-              {user && !roleLoading && !hasRole('provider') && !hasRole('admin') && (
+              {(!user || (!roleLoading && !hasRole('provider') && !hasRole('admin'))) && (
                 <Link to="/provider/register" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Become a Provider
                 </Link>
@@ -197,7 +198,7 @@ const Header = () => {
                 {user ? (
                   <>
                      <div className="px-3 py-2 text-sm font-body text-muted-foreground border-b border-border">
-                       {user.email}
+                       {visibleEmail(user.email) ?? "Phone account"}
                      </div>
                      
                      {/* Role-based dashboard links */}

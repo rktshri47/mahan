@@ -590,8 +590,8 @@ const ProviderDashboard = () => {
             <CardContent className="py-4">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                 <p className="min-w-0 text-sm text-status-cancelled">{acceptBlocked}</p>
-                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setActiveTab('wallet')}>
-                  Open wallet
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setActiveTab(providerProfile.accepting_jobs === false ? 'availability' : 'wallet')}>
+                  {providerProfile.accepting_jobs === false ? 'Availability' : 'Open wallet'}
                 </Button>
               </div>
             </CardContent>

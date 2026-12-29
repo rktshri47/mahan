@@ -26,6 +26,7 @@ import { JobDetailModal } from './JobDetailModal';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { ProviderStats } from '@/lib/provider-stats';
+import { visibleEmail } from '@/lib/profile';
 
 interface Provider {
   id: string;
@@ -251,7 +252,7 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{provider.contact_email}</span>
+                  <span className="text-sm">{visibleEmail(provider.contact_email) ?? 'Contact email needed'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone className="h-4 w-4 text-muted-foreground" />

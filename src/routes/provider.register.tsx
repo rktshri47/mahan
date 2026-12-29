@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import ProtectedRoute from "@/components/ProtectedRoute";
+
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from '@/lib/router-compat';
+import { Link, useNavigate } from '@/lib/router-compat';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -437,6 +437,17 @@ const ProviderRegistration = () => {
   );
 };
 
+const ProviderRegistrationEntry = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-background"><Header /><p className="text-center py-12">Loading...</p></div>;
+  if (user) return <ProviderRegistration />;
+  return <div className="min-h-screen bg-background"><Header /><div className="container mx-auto px-4 py-10 max-w-2xl"><Card><CardHeader><CardTitle>Become a Service Provider</CardTitle><CardDescription>Join Mangal Hands and offer services in your area.</CardDescription></CardHeader><CardContent className="space-y-5">
+    <ol className="space-y-3 text-sm list-decimal pl-5"><li>Sign in or create your account.</li><li>Add business details, a profile photo, service location and services.</li><li>Admin reviews your application. Track the decision in your provider dashboard.</li><li>Set working hours and fund your wallet before accepting new jobs.</li></ol>
+    <div className="rounded-lg bg-muted/40 p-4 text-sm space-y-2"><p>KYC documents are optional when joining; you may submit them later.</p><p>The normal minimum wallet balance is ₹1,000, adjustable by admin. Commission is a fixed amount set by admin for each job and charged only when the job is completed.</p></div>
+    <Button asChild className="w-full"><Link to="/login">Sign in or create an account</Link></Button>
+  </CardContent></Card></div></div>;
+};
+
 export const Route = createFileRoute("/provider/register")({
   head: () => ({
     meta: [
@@ -448,9 +459,5 @@ export const Route = createFileRoute("/provider/register")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <ProviderRegistration />
-    </ProtectedRoute>
-  ),
+  component: ProviderRegistrationEntry,
 });
