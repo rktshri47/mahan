@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { sendBookingSms } from "@/lib/sms.functions";
-import RoleBasedRoute from "@/components/RoleBasedRoute";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,11 @@ import { ProviderEarningsDashboard } from '@/components/ProviderEarningsDashboar
 import { ProviderProfileManagement } from '@/components/ProviderProfileManagement';
 import { ProviderWallet } from '@/components/ProviderWallet';
 import { acceptBlockReason } from '@/lib/wallet';
+import { ProviderReadiness } from '@/components/ProviderReadiness';
+import { ProviderServicesManagement } from '@/components/ProviderServicesManagement';
+import { ProviderAvailability } from '@/components/ProviderAvailability';
+import { ProviderKycDocuments } from '@/components/ProviderKycDocuments';
+import { visibleEmail } from '@/lib/profile';
 
 interface Booking {
   id: string;
@@ -73,6 +78,9 @@ interface ProviderProfile {
   state?: string | null;
   coordinates?: { lat: number; lng: number } | null;
   service_radius?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  accepting_jobs?: boolean;
 }
 
 const ProviderDashboard = () => {
@@ -87,6 +95,7 @@ const ProviderDashboard = () => {
     totalEarnings: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [providerProfile, setProviderProfile] = useState<ProviderProfile | null>(null);
@@ -94,6 +103,7 @@ const ProviderDashboard = () => {
   const [acceptBlocked, setAcceptBlocked] = useState<string | null>(null);
   const [walletRefreshKey, setWalletRefreshKey] = useState(0);
   const [activeTab, setActiveTab] = useState('active');
+  const [resubmitting, setResubmitting] = useState(false);
   const [declineReason, setDeclineReason] = useState('');
   const [declining, setDeclining] = useState(false);
   const [earningsData, setEarningsData] = useState({
@@ -149,15 +159,17 @@ const ProviderDashboard = () => {
 
   const fetchProviderData = async () => {
     if (!user) return;
+    setLoadError(false);
 
     try {
       // Get provider profile
-      const { data: providerData } = await supabase
+      const { data: providerData, error: providerError } = await supabase
         .from('service_providers')
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
 
+      if (providerError) throw providerError;
       if (!providerData) {
         setLoading(false);
         return;
@@ -176,7 +188,7 @@ const ProviderDashboard = () => {
         supabase.from('provider_wallets').select('balance, min_balance_override, status').eq('provider_id', providerData.id).maybeSingle(),
         supabase.from('wallet_settings').select('min_balance').maybeSingle(),
       ]);
-      setAcceptBlocked(acceptBlockReason(walletRow, walletSettings));
+      setAcceptBlocked(providerData.accepting_jobs === false ? 'New jobs are paused. Enable availability to accept new jobs.' : !walletRow ? 'Your wallet will be activated after approval.' : acceptBlockReason(walletRow, walletSettings));
       setWalletRefreshKey((key) => key + 1);
 
       // Get assigned bookings with payment and amount info
@@ -249,6 +261,7 @@ const ProviderDashboard = () => {
       });
 
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching provider data:', error);
     } finally {
       setLoading(false);
@@ -259,7 +272,7 @@ const ProviderDashboard = () => {
     try {
       const updates: any = { status: newStatus };
       
-      if (newStatus === 'accepted') {
+      if (newStatus === 'in_progress') {
         updates.started_at = new Date().toISOString();
       } else if (newStatus === 'completed') {
         updates.completed_at = new Date().toISOString();
@@ -376,20 +389,36 @@ const ProviderDashboard = () => {
     if (!providerProfile) return;
 
     try {
+      if (updates.contact_email !== undefined && !visibleEmail(updates.contact_email)) throw new Error('Add a real contact email.');
+      const locationUpdates = updates.coordinates ? { latitude: updates.coordinates.lat, longitude: updates.coordinates.lng } : {};
       const { error } = await supabase
         .from('service_providers')
-        .update(updates)
+        .update({ ...updates, ...locationUpdates })
         .eq('id', providerProfile.id);
 
       if (error) throw error;
 
-      setProviderProfile({ ...providerProfile, ...updates });
+      setProviderProfile({ ...providerProfile, ...updates, ...locationUpdates });
+      fetchProviderData();
       toast.success('Profile updated successfully!');
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error('Failed to update profile. Please try again.');
       throw error;
     }
+  };
+
+  const resubmitApplication = async () => {
+    if (!providerProfile) return;
+    setResubmitting(true);
+    try {
+      const { error } = await supabase.rpc('resubmit_provider_application', { p_provider_id: providerProfile.id });
+      if (error) throw error;
+      toast.success('Application resubmitted for admin review.');
+      await fetchProviderData();
+    } catch (error) {
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Could not resubmit your application.');
+    } finally { setResubmitting(false); }
   };
 
   const getStatusColor = (status: string) => {
@@ -413,6 +442,10 @@ const ProviderDashboard = () => {
         </div>
       </div>
     );
+  }
+
+  if (loadError) {
+    return <div className="min-h-screen bg-background"><Header /><div className="container mx-auto px-4 py-8"><Card><CardHeader><CardTitle>Could not load your provider account</CardTitle><CardDescription>Please try again. Your application has not been changed.</CardDescription></CardHeader><CardContent><Button onClick={() => fetchProviderData()}>Retry</Button></CardContent></Card></div></div>;
   }
 
   if (!providerProfile) {
@@ -448,7 +481,7 @@ const ProviderDashboard = () => {
         : providerProfile.status === 'rejected'
           ? {
               title: 'Your application was not approved',
-              text: 'Please review the note below, update your profile and contact us for a fresh review.',
+              text: 'Review the note below, update your profile and services, then resubmit your application.',
             }
           : {
               title: 'Your provider account is suspended',
@@ -477,10 +510,16 @@ const ProviderDashboard = () => {
             </CardContent>
           </Card>
 
+          <ProviderReadiness profile={providerProfile} walletBlocked={acceptBlocked} refreshKey={walletRefreshKey} />
           <ProviderProfileManagement
             profile={providerProfile}
             onUpdateProfile={updateProviderProfile}
           />
+          <ProviderServicesManagement providerId={providerProfile.id} onSaved={fetchProviderData} />
+          <ProviderAvailability providerId={providerProfile.id} acceptingJobs={providerProfile.accepting_jobs ?? true} onSaved={fetchProviderData} />
+          <Card><CardContent className="pt-6"><ProviderKycDocuments userId={providerProfile.user_id} /></CardContent></Card>
+          {providerProfile.status === 'rejected' && <Button disabled={resubmitting} onClick={resubmitApplication}>{resubmitting ? 'Resubmitting...' : 'Resubmit for review'}</Button>}
+
         </div>
       </div>
     );
@@ -499,6 +538,8 @@ const ProviderDashboard = () => {
             Manage your bookings and track your performance
           </p>
         </div>
+
+        <ProviderReadiness profile={providerProfile} walletBlocked={acceptBlocked} refreshKey={walletRefreshKey} />
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
@@ -558,12 +599,13 @@ const ProviderDashboard = () => {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-6">
+          <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-7">
             <TabsTrigger value="active">Active Jobs</TabsTrigger>
             <TabsTrigger value="completed">Completed</TabsTrigger>
             <TabsTrigger value="wallet">Wallet</TabsTrigger>
             <TabsTrigger value="earnings">Earnings</TabsTrigger>
             <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="availability">Availability</TabsTrigger>
           </TabsList>
 
@@ -633,6 +675,7 @@ const ProviderDashboard = () => {
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
+            <Card><CardContent className="pt-6"><ProviderKycDocuments userId={providerProfile.user_id} /></CardContent></Card>
             {providerProfile ? (
               <ProviderProfileManagement
                 profile={providerProfile}
@@ -647,18 +690,11 @@ const ProviderDashboard = () => {
             )}
           </TabsContent>
 
+          <TabsContent value="services">
+            <ProviderServicesManagement providerId={providerProfile.id} onSaved={fetchProviderData} />
+          </TabsContent>
           <TabsContent value="availability">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Availability</CardTitle>
-                <CardDescription>
-                  Set your working hours and availability schedule
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Availability management coming soon...</p>
-              </CardContent>
-            </Card>
+            <ProviderAvailability providerId={providerProfile.id} acceptingJobs={providerProfile.accepting_jobs ?? true} onSaved={fetchProviderData} />
           </TabsContent>
         </Tabs>
 
@@ -715,8 +751,8 @@ export const Route = createFileRoute("/provider/")({
     ],
   }),
   component: () => (
-    <RoleBasedRoute requiredRole="provider">
+    <ProtectedRoute>
       <ProviderDashboard />
-    </RoleBasedRoute>
+    </ProtectedRoute>
   ),
 });

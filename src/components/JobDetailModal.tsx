@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { ProviderAssignmentControl } from '@/components/ProviderAssignmentControl';
 
 interface Job {
   id: string;
@@ -172,7 +173,6 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
     setLoading(true);
     try {
       await onAssignProvider?.(job.id, providerId);
-      toast.success('Provider assigned successfully');
       fetchAssignedProvider();
     } catch (error) {
       toast.error('Failed to assign provider');
@@ -406,26 +406,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">No provider assigned yet. Select a provider from the list below:</p>
-                  <div className="space-y-2">
-                    {availableProviders.map((provider) => (
-                      <div key={provider.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div>
-                          <p className="font-medium">{provider.business_name}</p>
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Star className="h-3 w-3 fill-current text-yellow-500" />
-                            {(provider.average_rating ?? 0).toFixed(1)} ({provider.total_reviews} reviews)
-                          </div>
-                        </div>
-                        <Button
-                          size="sm"
-                          onClick={() => handleProviderAssignment(provider.id)}
-                          disabled={loading}
-                        >
-                          Assign
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
+                  {['submitted', 'assigned'].includes(job.status) && <ProviderAssignmentControl bookingId={job.id} onAssign={async (_id, providerId) => { await handleProviderAssignment(providerId); }} />}
+
                 </CardContent>
               </Card>
             )}

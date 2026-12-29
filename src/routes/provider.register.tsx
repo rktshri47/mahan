@@ -15,6 +15,8 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
 import { LocationInput } from '@/components/LocationInput';
 import { PhotoUpload } from '@/components/PhotoUpload';
+import { ProviderKycDocuments } from '@/components/ProviderKycDocuments';
+import { visibleEmail } from '@/lib/profile';
 
 interface Service {
   id: string;
@@ -54,7 +56,7 @@ const ProviderRegistration = () => {
   const [formData, setFormData] = useState({
     businessName: '',
     contactPhone: '',
-    contactEmail: user?.email || '',
+    contactEmail: visibleEmail(user?.email) ?? '',
     description: '',
     experienceYears: '',
     selectedServices: [] as string[],
@@ -75,6 +77,7 @@ const ProviderRegistration = () => {
         const { data, error } = await supabase
           .from('services')
           .select('id, name, title, description')
+          .eq('is_active', true)
           .order('name');
         
         if (error) {
@@ -166,58 +169,30 @@ const ProviderRegistration = () => {
     setLoading(true);
 
     try {
-      // Create service provider profile
-      const { data: providerData, error: providerError } = await supabase
-        .from('service_providers')
-        .insert({
-          user_id: user.id,
+      const { error: providerError } = await supabase.rpc('submit_provider_application', {
+        p_profile: {
           business_name: formData.businessName,
           contact_phone: formData.contactPhone,
           contact_email: formData.contactEmail,
           description: formData.description,
           experience_years: parseInt(formData.experienceYears) || 0,
-          status: 'pending',
           profile_photo_url: formData.profilePhotoUrl,
           address: formData.address,
           city: formData.city,
           state: formData.state,
           coordinates: formData.coordinates,
           service_radius: formData.serviceRadius,
-          latitude: formData.coordinates?.lat,
-          longitude: formData.coordinates?.lng,
-        })
-        .select()
-        .single();
-
+          latitude: formData.coordinates.lat,
+          longitude: formData.coordinates.lng,
+        },
+        p_services: formData.selectedServices,
+        p_terms: formData.agreedToTerms,
+      });
       if (providerError) throw providerError;
-
-      // Add provider role
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: user.id,
-          role: 'provider',
-        });
-
-      if (roleError) throw roleError;
-
-      // Add selected services
-      if (formData.selectedServices.length > 0) {
-        const providerServices = formData.selectedServices.map(serviceId => ({
-          provider_id: providerData.id,
-          service_id: serviceId,
-        }));
-
-        const { error: servicesError } = await supabase
-          .from('provider_services')
-          .insert(providerServices);
-
-        if (servicesError) throw servicesError;
-      }
 
       toast({
         title: "Application submitted!",
-        description: "Your provider application has been submitted for review. You'll be notified once it's approved.",
+        description: "Your application is under review. Check your provider dashboard for the decision.",
       });
 
       navigate('/provider');
@@ -300,6 +275,10 @@ const ProviderRegistration = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="rounded-lg bg-muted/40 p-4 text-sm space-y-2">
+                  <p>Apply → Admin review → Complete your setup → Receive jobs.</p>
+                  <p>KYC is optional at joining. To accept new jobs, keep the admin-set minimum in your wallet (normally ₹1,000). The admin sets a fixed commission per job, charged only on completion.</p>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="businessName">Business Name *</Label>
@@ -417,6 +396,8 @@ const ProviderRegistration = () => {
                   )}
                 </div>
 
+                <ProviderKycDocuments userId={user?.id ?? ''} />
+
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="terms"
@@ -424,7 +405,7 @@ const ProviderRegistration = () => {
                     onCheckedChange={(checked) => setFormData(prev => ({ ...prev, agreedToTerms: checked as boolean }))}
                   />
                   <Label htmlFor="terms" className="text-sm">
-                    I agree to the terms and conditions and provider agreement *
+                    I confirm my details are accurate and understand the minimum wallet and per-job commission rules above *
                   </Label>
                 </div>
 

@@ -752,6 +752,43 @@ export type Database = {
           },
         ]
       }
+      provider_kyc_documents: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          file_name: string
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name?: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       provider_service_areas: {
         Row: {
           area_name: string
@@ -917,6 +954,7 @@ export type Database = {
       }
       service_providers: {
         Row: {
+          accepting_jobs: boolean
           address: string | null
           application_date: string
           approved_by: string | null
@@ -944,6 +982,7 @@ export type Database = {
           specializations: Json | null
           state: string | null
           status: string
+          terms_accepted_at: string | null
           total_reviews: number | null
           updated_at: string
           user_id: string
@@ -951,6 +990,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepting_jobs?: boolean
           address?: string | null
           application_date?: string
           approved_by?: string | null
@@ -978,12 +1018,14 @@ export type Database = {
           specializations?: Json | null
           state?: string | null
           status?: string
+          terms_accepted_at?: string | null
           total_reviews?: number | null
           updated_at?: string
           user_id: string
           verification_notes?: string | null
         }
         Update: {
+          accepting_jobs?: boolean
           address?: string | null
           application_date?: string
           approved_by?: string | null
@@ -1011,6 +1053,7 @@ export type Database = {
           specializations?: Json | null
           state?: string | null
           status?: string
+          terms_accepted_at?: string | null
           total_reviews?: number | null
           updated_at?: string
           user_id?: string
@@ -1421,6 +1464,26 @@ export type Database = {
         }
         Returns: number
       }
+      admin_assign_provider: {
+        Args: { p_booking_id: string; p_provider_id: string }
+        Returns: boolean
+      }
+      admin_provider_assignment_options: {
+        Args: { p_booking_id: string }
+        Returns: {
+          block_reason: string
+          business_name: string
+          provider_id: string
+        }[]
+      }
+      admin_review_provider: {
+        Args: { p_notes?: string; p_provider_id: string; p_status: string }
+        Returns: boolean
+      }
+      admin_review_provider_document: {
+        Args: { p_document_id: string; p_notes?: string; p_verified: boolean }
+        Returns: boolean
+      }
       admin_review_recharge: {
         Args: { p_approve: boolean; p_notes: string; p_request_id: string }
         Returns: boolean
@@ -1437,6 +1500,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      booking_slot_times: { Args: { p_time: string }; Returns: string[] }
       confirm_payment_and_complete_booking: {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
@@ -1458,9 +1522,29 @@ export type Database = {
         Returns: boolean
       }
       is_user_pro_member: { Args: { _user_id: string }; Returns: boolean }
+      provider_assignment_reason: {
+        Args: { p_booking_id: string; p_provider_id: string }
+        Returns: string
+      }
       provider_decline_booking: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: boolean
+      }
+      resubmit_provider_application: {
+        Args: { p_provider_id: string }
+        Returns: boolean
+      }
+      save_provider_schedule: {
+        Args: { p_accepting: boolean; p_provider_id: string; p_schedule: Json }
+        Returns: boolean
+      }
+      save_provider_services: {
+        Args: { p_provider_id: string; p_service_ids: string[] }
+        Returns: boolean
+      }
+      submit_provider_application: {
+        Args: { p_profile: Json; p_services: string[]; p_terms: boolean }
+        Returns: string
       }
       wallet_accept_block_reason: {
         Args: { p_provider_id: string }

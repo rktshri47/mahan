@@ -50,6 +50,27 @@
       "when": 1798457589899,
       "tag": "0006_wallet_rules_optional_minimum",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798526248588,
+      "tag": "0007_provider_onboarding_and_readiness",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798526474907,
+      "tag": "0008_enforce_provider_review_and_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798526602973,
+      "tag": "0009_protect_provider_application_and_acceptance",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { LocationInput } from './LocationInput';
 import { PhotoUpload } from './PhotoUpload';
+import { visibleEmail } from '@/lib/profile';
 
 interface ProviderProfile {
   id: string;
@@ -54,7 +55,7 @@ export function ProviderProfileManagement({
   const [isLoading, setIsLoading] = useState(false);
   const [editData, setEditData] = useState({
     business_name: profile.business_name,
-    contact_email: profile.contact_email,
+    contact_email: visibleEmail(profile.contact_email) ?? '',
     contact_phone: profile.contact_phone,
     description: profile.description || '',
     experience_years: profile.experience_years,
@@ -83,7 +84,7 @@ export function ProviderProfileManagement({
   const handleCancel = () => {
     setEditData({
       business_name: profile.business_name,
-      contact_email: profile.contact_email,
+      contact_email: visibleEmail(profile.contact_email) ?? '',
       contact_phone: profile.contact_phone,
       description: profile.description || '',
       experience_years: profile.experience_years,
@@ -240,7 +241,7 @@ export function ProviderProfileManagement({
                 ) : (
                   <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-md">
                     <Mail className="w-4 h-4 text-muted-foreground" />
-                    <span className="font-medium">{profile.contact_email}</span>
+                    <span className="font-medium">{visibleEmail(profile.contact_email) ?? 'Add your contact email'}</span>
                   </div>
                 )}
               </div>

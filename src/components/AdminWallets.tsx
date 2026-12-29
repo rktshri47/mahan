@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +52,7 @@ const formatDate = (value: string) =>
   new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function AdminWallets() {
+  const queryClient = useQueryClient();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [settingsForm, setSettingsForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "" });
   const [wallets, setWallets] = useState<WalletRow[]>([]);
@@ -118,7 +120,8 @@ export function AdminWallets() {
       })),
     );
     setLoading(false);
-  }, []);
+    queryClient.invalidateQueries({ queryKey: ["admin-assignment-options"] });
+  }, [queryClient]);
 
   useEffect(() => {
     void load();

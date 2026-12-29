@@ -48,6 +48,9 @@ import { ServiceChargesManagement } from '@/components/ServiceChargesManagement'
 import { AdminWallets } from '@/components/AdminWallets';
 import { BookingCommissionControl } from '@/components/BookingCommissionControl';
 import { acceptBlockReason } from '@/lib/wallet';
+import { AdminProviderReview } from '@/components/AdminProviderReview';
+import { ProviderAssignmentControl } from '@/components/ProviderAssignmentControl';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AdminStats {
   totalBookings: number;
@@ -118,6 +121,8 @@ const AdminDashboard = () => {
     activeBookings: 0,
     completedBookings: 0,
   });
+  const queryClient = useQueryClient();
+  const [providerReview, setProviderReview] = useState<{ providerId: string; status: string } | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -162,6 +167,7 @@ const AdminDashboard = () => {
   }, [user]);
 
   const fetchAdminData = async () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-assignment-options'] });
     try {
       // Fetch bookings
       const { data: bookingsData } = await supabase
@@ -259,49 +265,18 @@ const AdminDashboard = () => {
   };
 
   const updateProviderStatus = async (providerId: string, newStatus: string) => {
-    try {
-      const updates: any = { 
-        status: newStatus,
-        approved_by: user?.id,
-      };
-      
-      if (newStatus === 'approved') {
-        updates.approved_date = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from('service_providers')
-        .update(updates)
-        .eq('id', providerId);
-
-      if (error) throw error;
-
-      // Refresh data
-      fetchAdminData();
-    } catch (error) {
-      console.error('Error updating provider status:', error);
-    }
+    setProviderReview({ providerId, status: newStatus });
   };
 
   const assignProviderToBooking = async (bookingId: string, providerId: string) => {
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({
-          provider_id: providerId,
-          assigned_at: new Date().toISOString(),
-          assigned_by: user?.id ?? null,
-          status: 'assigned'
-        })
-        .eq('id', bookingId);
-
+      const { error } = await supabase.rpc('admin_assign_provider', { p_booking_id: bookingId, p_provider_id: providerId });
       if (error) throw error;
-
       toast.success('Provider assigned successfully');
       fetchAdminData();
     } catch (error) {
-      console.error('Error assigning provider:', error);
-      toast.error('Failed to assign provider');
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Failed to assign provider');
+      throw error;
     }
   };
 
@@ -656,38 +631,8 @@ const AdminDashboard = () => {
                                     )}
                                   </TableCell>
                                   <TableCell>
-                                    {!booking.provider_id && booking.status === 'submitted' && approvedProviders.length > 0 ? (
-                                      <Select onValueChange={(providerId) => assignProviderToBooking(booking.id, providerId)}>
-                                        <SelectTrigger className="w-[180px]">
-                                          <SelectValue placeholder="Assign Provider" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {approvedProviders.map((provider) => (
-                                            <SelectItem key={provider.id} value={provider.id}>
-                                              <div className="flex items-center space-x-2">
-                                                <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}{blockedProviderIds.has(provider.id) ? ' · low wallet balance' : ''}</span>
-                                              </div>
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    ) : booking.provider_id && ['submitted', 'assigned'].includes(booking.status) ? (
-                                      <Select onValueChange={(providerId) => assignProviderToBooking(booking.id, providerId)}>
-                                        <SelectTrigger className="w-[180px]">
-                                          <SelectValue placeholder="Reassign Provider" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {approvedProviders.map((provider) => (
-                                            <SelectItem key={provider.id} value={provider.id}>
-                                              <div className="flex items-center space-x-2">
-                                                <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}{blockedProviderIds.has(provider.id) ? ' · low wallet balance' : ''}</span>
-                                              </div>
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
+                                    {['submitted', 'assigned'].includes(booking.status) ? (
+                                      <ProviderAssignmentControl bookingId={booking.id} reassignment={!!booking.provider_id} onAssign={async (id, providerId) => { try { await assignProviderToBooking(id, providerId); } catch { /* toast shown by assignment handler */ } }} />
                                     ) : (
                                       <span className="text-sm text-muted-foreground">
                                         {booking.status === 'completed' ? 'Completed' : 
@@ -878,6 +823,8 @@ const AdminDashboard = () => {
           </main>
         </SidebarInset>
       </div>
+
+      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={fetchAdminData} />}
 
       {/* Job Detail Modal */}
       <JobDetailModal

@@ -22,6 +22,7 @@ import {
 import { ProviderServices } from './ProviderServices';
 import { ProviderDeepDiveModal } from './ProviderDeepDiveModal';
 import type { ProviderStats } from '@/lib/provider-stats';
+import { visibleEmail } from '@/lib/profile';
 
 interface Provider {
   id: string;
@@ -135,7 +136,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Mail className="h-3 w-3" />
-            <span className="truncate">{provider.contact_email}</span>
+            <span className="truncate">{visibleEmail(provider.contact_email) ?? 'Contact email needed'}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Phone className="h-3 w-3" />
@@ -162,6 +163,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
             View Complete Profile
           </Button>
           
+          <Button size="sm" variant="outline" className="w-full" onClick={() => onUpdateStatus(provider.id, provider.status)}>Review application & KYC</Button>
           <div className="flex gap-2">
             {provider.status === 'pending' && (
               <>
