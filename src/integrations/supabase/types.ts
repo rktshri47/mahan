@@ -789,6 +789,60 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_payout_accounts: {
+        Row: {
+          account_holder_name: string
+          account_number: string | null
+          admin_notes: string | null
+          bank_name: string | null
+          created_at: string
+          ifsc: string | null
+          provider_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          upi_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder_name: string
+          account_number?: string | null
+          admin_notes?: string | null
+          bank_name?: string | null
+          created_at?: string
+          ifsc?: string | null
+          provider_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Update: {
+          account_holder_name?: string
+          account_number?: string | null
+          admin_notes?: string | null
+          bank_name?: string | null
+          created_at?: string
+          ifsc?: string | null
+          provider_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_payout_accounts_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: true
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_service_areas: {
         Row: {
           area_name: string
@@ -1330,6 +1384,82 @@ export type Database = {
           },
         ]
       }
+      wallet_payout_requests: {
+        Row: {
+          account_number: string | null
+          admin_notes: string | null
+          amount: number
+          bank_name: string | null
+          created_at: string
+          id: string
+          ifsc: string | null
+          ledger_entry_id: string | null
+          payee_name: string
+          payout_method: string
+          provider_id: string
+          reference: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          upi_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_number?: string | null
+          admin_notes?: string | null
+          amount: number
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          ledger_entry_id?: string | null
+          payee_name: string
+          payout_method: string
+          provider_id: string
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          admin_notes?: string | null
+          amount?: number
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          ledger_entry_id?: string | null
+          payee_name?: string
+          payout_method?: string
+          provider_id?: string
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_payout_requests_ledger_entry_id_fkey"
+            columns: ["ledger_entry_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_payout_requests_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_recharge_requests: {
         Row: {
           admin_notes: string | null
@@ -1476,6 +1606,19 @@ export type Database = {
           provider_id: string
         }[]
       }
+      admin_review_payout: {
+        Args: {
+          p_notes?: string
+          p_paid: boolean
+          p_reference?: string
+          p_request_id: string
+        }
+        Returns: boolean
+      }
+      admin_review_payout_account: {
+        Args: { p_notes?: string; p_provider_id: string; p_verified: boolean }
+        Returns: boolean
+      }
       admin_review_provider: {
         Args: { p_notes?: string; p_provider_id: string; p_status: string }
         Returns: boolean
@@ -1526,12 +1669,30 @@ export type Database = {
         Args: { p_booking_id: string; p_provider_id: string }
         Returns: string
       }
+      provider_cancel_payout: {
+        Args: { p_request_id: string }
+        Returns: boolean
+      }
       provider_decline_booking: {
         Args: { p_booking_id: string; p_reason: string }
         Returns: boolean
       }
+      provider_request_payout: {
+        Args: { p_amount: number; p_method: string }
+        Returns: string
+      }
       resubmit_provider_application: {
         Args: { p_provider_id: string }
+        Returns: boolean
+      }
+      save_provider_payout_account: {
+        Args: {
+          p_account_holder_name: string
+          p_account_number: string
+          p_bank_name: string
+          p_ifsc: string
+          p_upi_id: string
+        }
         Returns: boolean
       }
       save_provider_schedule: {

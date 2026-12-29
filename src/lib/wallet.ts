@@ -49,3 +49,28 @@ export const WALLET_ENTRY_LABELS: Record<string, string> = {
 
 export const walletEntryLabel = (entryType: string): string =>
   WALLET_ENTRY_LABELS[entryType] ?? entryType.replace(/_/g, " ");
+
+/** Money a provider may withdraw: what is above their minimum balance, less payouts already requested. */
+export function withdrawableAmount(balance: number, minBalance: number, pendingPayouts: number): number {
+  return Math.max(0, balance - minBalance - pendingPayouts);
+}
+
+export type PayoutAccountStatus = "pending" | "verified" | "rejected";
+
+/** Why a provider cannot ask for a payout right now, or null when they can. */
+export function payoutBlockReason(
+  walletStatus: string | null,
+  accountStatus: string | null,
+  available: number,
+): string | null {
+  if (walletStatus === "frozen") return "Your wallet is on hold. Please contact the admin.";
+  if (accountStatus === null) return "Add your bank or UPI details to receive payouts.";
+  if (accountStatus === "rejected") return "Your payout details were rejected. Please correct them.";
+  if (accountStatus !== "verified") return "Your payout details are waiting for admin verification.";
+  if (available <= 0) return "Nothing to withdraw yet. The minimum balance stays in your wallet.";
+  return null;
+}
+
+/** Shows only the last four digits of an account number. */
+export const maskAccountNumber = (value: string): string =>
+  value.length <= 4 ? value : `${"•".repeat(Math.min(value.length - 4, 8))}${value.slice(-4)}`;

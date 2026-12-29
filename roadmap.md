@@ -7,3 +7,6 @@
 - [ ] Automated rule tests and browser workflow checks — waiting for permission; owner explicitly declined testing this turn. No test accounts/data created.
 - [ ] Set working hours and wallet credit for MM Event Solution so it can receive new jobs.
 - [ ] Add recharge UPI ID and payee name in Wallets & Credits.
+- [x] Provider payout details (bank/UPI), payout requests above the minimum balance, admin settlement with UTR.
+- [ ] Payout rule tests and browser check of the payout flow — written, not run; waiting for the owner's permission.
+- [ ] Online-paid jobs: credit job amount minus commission to the wallet — waits on the payment gateway keys.

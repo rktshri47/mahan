@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { acceptBlockReason, effectiveMinBalance, formatRupees, walletEntryLabel } from "@/lib/wallet";
+import { AdminPayouts } from "@/components/AdminPayouts";
 
 interface Settings {
   min_balance: number;
@@ -286,6 +287,8 @@ export function AdminWallets() {
           )}
         </CardContent>
       </Card>
+
+      <AdminPayouts wallets={wallets} settings={settings} onChanged={() => void load()} />
 
       <Card>
         <CardHeader>

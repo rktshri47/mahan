@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Wallet, Plus } from "lucide-react";
 import { acceptBlockReason, effectiveMinBalance, formatRupees, walletEntryLabel } from "@/lib/wallet";
+import { ProviderPayouts } from "@/components/ProviderPayouts";
 
 interface WalletRow {
   balance: number;
@@ -176,6 +177,15 @@ export function ProviderWallet({ providerId, refreshKey = 0, onChanged }: Provid
           )}
         </CardContent>
       </Card>
+
+      <ProviderPayouts
+        providerId={providerId}
+        balance={balance}
+        minBalance={minBalance}
+        walletStatus={wallet?.status ?? null}
+        refreshKey={refreshKey}
+        onChanged={() => void load()}
+      />
 
       {requests.length > 0 && (
         <Card>
