@@ -20,6 +20,7 @@ interface Settings {
   default_commission: number;
   recharge_upi_id: string | null;
   recharge_payee_name: string | null;
+  demo_payments_enabled: boolean;
 }
 
 interface WalletRow {
@@ -55,7 +56,7 @@ const formatDate = (value: string) =>
 export function AdminWallets() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [settingsForm, setSettingsForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "" });
+  const [settingsForm, setSettingsForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "", demo: true });
   const [wallets, setWallets] = useState<WalletRow[]>([]);
   const [requests, setRequests] = useState<RechargeRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,7 +78,7 @@ export function AdminWallets() {
 
   const load = useCallback(async () => {
     const [settingsRes, walletsRes, requestsRes] = await Promise.all([
-      supabase.from("wallet_settings").select("min_balance, default_commission, recharge_upi_id, recharge_payee_name").maybeSingle(),
+      supabase.from("wallet_settings").select("min_balance, default_commission, recharge_upi_id, recharge_payee_name, demo_payments_enabled").maybeSingle(),
       supabase
         .from("provider_wallets")
         .select("provider_id, balance, min_balance_override, status, service_providers(business_name, status)")
@@ -97,6 +98,7 @@ export function AdminWallets() {
         default_commission: String(settingsRes.data.default_commission),
         upi: settingsRes.data.recharge_upi_id ?? "",
         payee: settingsRes.data.recharge_payee_name ?? "",
+        demo: settingsRes.data.demo_payments_enabled,
       });
     }
     setWallets(
@@ -143,6 +145,7 @@ export function AdminWallets() {
         default_commission: defaultCommission,
         recharge_upi_id: settingsForm.upi.trim() || null,
         recharge_payee_name: settingsForm.payee.trim() || null,
+        demo_payments_enabled: settingsForm.demo,
       })
       .eq("id", true);
     setSavingSettings(false);
@@ -364,6 +367,16 @@ export function AdminWallets() {
               <Input id="ws-payee" value={settingsForm.payee}
                 onChange={(e) => setSettingsForm((f) => ({ ...f, payee: e.target.value }))} />
             </div>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border p-3">
+            <div className="min-w-0">
+              <Label htmlFor="ws-demo">Demo online payments</Label>
+              <p className="text-sm text-muted-foreground">
+                Customers can pay online without real money, for testing. Turn this off before going live.
+              </p>
+            </div>
+            <Switch id="ws-demo" checked={settingsForm.demo}
+              onCheckedChange={(checked) => setSettingsForm((f) => ({ ...f, demo: checked }))} />
           </div>
           <Button onClick={saveSettings} disabled={savingSettings}>
             {savingSettings ? "Saving..." : "Save settings"}

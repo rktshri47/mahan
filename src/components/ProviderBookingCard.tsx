@@ -350,6 +350,14 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                   )}
                 </div>
 
+                {booking.status !== 'completed' && booking.status !== 'cancelled' && booking.payment_method === 'online' && booking.payment_status === 'completed' && (
+                  <div className="bg-muted rounded-lg p-3">
+                    <p className="text-sm text-foreground">
+                      Paid online by the customer. Do not collect cash — your earning is added to your wallet when you complete the job.
+                    </p>
+                  </div>
+                )}
+
                 {booking.payment_method === 'cash_on_delivery' && booking.status === 'in_progress' && (
                   <div className="bg-status-in-progress-bg border border-status-in-progress rounded-lg p-3">
                     <h5 className="font-medium text-status-in-progress mb-1">Cash Collection Instructions</h5>

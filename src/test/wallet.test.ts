@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptBlockReason, effectiveMinBalance } from "@/lib/wallet";
+import { acceptBlockReason, effectiveMinBalance, isPaidOnline, onlineJobWalletCredit } from "@/lib/wallet";
 
 const settings = { min_balance: 1000 };
 
@@ -24,5 +24,17 @@ describe("provider wallet rules", () => {
 
   it("blocks new jobs while the wallet is on hold, whatever the balance", () => {
     expect(acceptBlockReason({ balance: 5000, min_balance_override: null, status: "frozen" }, settings)).toContain("on hold");
+  });
+
+  it("adds the online payment minus the commission to the wallet when the job is completed", () => {
+    expect(onlineJobWalletCredit(2000, 200, "pending")).toBe(1800);
+    expect(onlineJobWalletCredit(2000, null, "pending")).toBe(2000);
+    expect(onlineJobWalletCredit(2000, 200, "waived")).toBe(2000);
+  });
+
+  it("treats a job as paid online only after the online payment is complete", () => {
+    expect(isPaidOnline("online", "completed")).toBe(true);
+    expect(isPaidOnline("online", "pending")).toBe(false);
+    expect(isPaidOnline("cash_on_delivery", "completed")).toBe(false);
   });
 });

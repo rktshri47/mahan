@@ -12,6 +12,10 @@ interface BookingCommissionControlProps {
   bookingReference: string;
   commissionAmount: number | null;
   commissionStatus: string;
+  /** The job amount the customer pays, when the admin has set one. */
+  jobAmount: number | null;
+  /** False once the job is completed or already paid online. */
+  amountEditable: boolean;
   /** Suggested amount from the wallet settings, used when no commission is set yet. */
   defaultCommission: number;
   onSaved: () => void;
@@ -22,32 +26,71 @@ export function BookingCommissionControl({
   bookingReference,
   commissionAmount,
   commissionStatus,
+  jobAmount,
+  amountEditable,
   defaultCommission,
   onSaved,
 }: BookingCommissionControlProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
+  const [job, setJob] = useState("");
   const [busy, setBusy] = useState(false);
 
   const charged = commissionStatus === "deducted" || commissionStatus === "refunded";
-  const label =
+  const commissionLabel =
     commissionStatus === "waived"
       ? "Waived"
       : commissionAmount != null
         ? `${formatRupees(commissionAmount)}${commissionStatus === "deducted" ? " · charged" : ""}`
         : "Set";
+  const label = (
+    <span className="text-left leading-tight">
+      <span className="block">Job {jobAmount != null ? formatRupees(jobAmount) : "not set"}</span>
+      <span className="block text-xs text-muted-foreground">Commission {commissionLabel.toLowerCase()}</span>
+    </span>
+  );
 
-  if (charged) {
-    return <span className="text-sm text-muted-foreground">{label}</span>;
+  if (charged && !amountEditable) {
+    return <span className="text-sm">{label}</span>;
   }
 
+  const saveJobAmount = async (): Promise<boolean> => {
+    if (!amountEditable || job.trim() === "" || Number(job) === jobAmount) return true;
+    const value = Number(job);
+    if (!Number.isFinite(value) || value <= 0) {
+      toast.error("Enter a job amount of more than zero.");
+      return false;
+    }
+    const { error } = await supabase.rpc("admin_set_booking_amount", { p_booking_id: bookingId, p_amount: value });
+    if (error) {
+      toast.error(error.message || "Could not save the job amount.");
+      return false;
+    }
+    return true;
+  };
+
   const save = async (waive: boolean) => {
+    if (charged) {
+      setBusy(true);
+      const saved = await saveJobAmount();
+      setBusy(false);
+      if (saved) {
+        toast.success("Job amount saved.");
+        setOpen(false);
+        onSaved();
+      }
+      return;
+    }
     const value = waive ? 0 : Number(amount);
     if (!waive && (amount.trim() === "" || !Number.isFinite(value) || value < 0)) {
       toast.error("Enter a commission of zero or more.");
       return;
     }
     setBusy(true);
+    if (!(await saveJobAmount())) {
+      setBusy(false);
+      return;
+    }
     const { data, error } = await supabase.rpc("admin_set_booking_commission", {
       p_booking_id: bookingId,
       p_amount: value,
@@ -74,7 +117,9 @@ export function BookingCommissionControl({
       <Button
         size="sm"
         variant="outline"
+        className="h-auto py-1.5"
         onClick={() => {
+          setJob(jobAmount != null ? String(jobAmount) : "");
           setAmount(String(commissionAmount ?? defaultCommission));
           setOpen(true);
         }}
@@ -84,27 +129,47 @@ export function BookingCommissionControl({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Commission for {bookingReference}</DialogTitle>
+            <DialogTitle>Amount and commission for {bookingReference}</DialogTitle>
             <DialogDescription>
-              Charged to the provider's wallet when a cash job is completed.
+              The customer pays the job amount. The commission is charged to the provider's wallet when the job is completed.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor={`commission-${bookingId}`}>Commission (₹)</Label>
-            <Input
-              id={`commission-${bookingId}`}
-              type="number"
-              min={0}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor={`job-amount-${bookingId}`}>Job amount (₹)</Label>
+              <Input
+                id={`job-amount-${bookingId}`}
+                type="number"
+                min={1}
+                value={job}
+                disabled={!amountEditable}
+                onChange={(e) => setJob(e.target.value)}
+              />
+              {!amountEditable && (
+                <p className="text-xs text-muted-foreground">Fixed once the job is completed or paid online.</p>
+              )}
+            </div>
+            {!charged && (
+              <div className="space-y-2">
+                <Label htmlFor={`commission-${bookingId}`}>Commission (₹)</Label>
+                <Input
+                  id={`commission-${bookingId}`}
+                  type="number"
+                  min={0}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
+            )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => void save(true)} disabled={busy}>
-              Waive commission
-            </Button>
+            {!charged && (
+              <Button variant="outline" onClick={() => void save(true)} disabled={busy}>
+                Waive commission
+              </Button>
+            )}
             <Button onClick={() => void save(false)} disabled={busy}>
-              {busy ? "Saving..." : "Save commission"}
+              {busy ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

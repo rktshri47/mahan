@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { IndianRupee, CreditCard, Banknote } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { formatRupees, isPaidOnline, onlineJobWalletCredit } from "@/lib/wallet";
 
 interface Booking {
   id: string;
@@ -20,6 +21,9 @@ interface Booking {
   service_type: string;
   payment_method?: string | null;
   total_amount?: number | null;
+  payment_status?: string | null;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface PaymentConfirmationModalProps {
@@ -91,12 +95,17 @@ const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> = ({
         return 'Credit Card';
       case 'bank_transfer':
         return 'Bank Transfer';
+      case 'online':
+        return 'Online payment';
       default:
         return 'Unknown';
     }
   };
 
   if (!booking) return null;
+
+  const paidOnline = isPaidOnline(booking.payment_method, booking.payment_status);
+  const walletCredit = onlineJobWalletCredit(booking.total_amount ?? 0, booking.commission_amount ?? null, booking.commission_status ?? null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -107,7 +116,9 @@ const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> = ({
             Confirm Payment & Complete Job
           </DialogTitle>
           <DialogDescription>
-            Confirm that you have received payment from the customer before marking this job as complete.
+            {paidOnline
+              ? 'The customer has paid online. Confirm the work is finished to complete this job.'
+              : 'Confirm that you have received payment from the customer before marking this job as complete.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -160,19 +171,30 @@ const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> = ({
                   htmlFor="payment-received"
                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                 >
-                  {(booking.payment_method || 'cash_on_delivery') === 'cash_on_delivery' 
-                    ? "I have received the cash payment from the customer"
-                    : "I confirm the payment has been processed successfully"
+                  {paidOnline
+                    ? "I confirm the work is finished"
+                    : "I have received the payment from the customer"
                   }
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  By checking this box, you confirm that the payment transaction is complete.
+                  {paidOnline
+                    ? 'Do not collect cash for this job.'
+                    : 'By checking this box, you confirm that the payment transaction is complete.'}
                 </p>
               </div>
             </div>
           </div>
 
-          {(booking.payment_method || 'cash_on_delivery') === 'cash_on_delivery' && (
+          {paidOnline && (
+            <div className="bg-muted rounded-lg p-3">
+              <p className="text-sm text-foreground">
+                <strong>Paid online:</strong> {formatRupees(walletCredit)} will be added to your wallet
+                {walletCredit !== (booking.total_amount ?? 0) ? ' after the commission' : ''}.
+              </p>
+            </div>
+          )}
+
+          {!paidOnline && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-sm text-blue-800">
                 <strong>Cash on Delivery:</strong> Please ensure you have counted and verified the exact amount 

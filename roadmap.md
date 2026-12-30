@@ -9,4 +9,6 @@
 - [ ] Add recharge UPI ID and payee name in Wallets & Credits.
 - [x] Provider payout details (bank/UPI), payout requests above the minimum balance, admin settlement with UTR.
 - [ ] Payout rule tests and browser check of the payout flow — written, not run; waiting for the owner's permission.
-- [ ] Online-paid jobs: credit job amount minus commission to the wallet — waits on the payment gateway keys.
+- [x] Online-paid jobs in demo mode: admin sets the job amount, customer pays with the demo screen, completion credits the paid amount and deducts commission.
+- [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
+- [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits; decide refunds for online-paid bookings the customer cancels.

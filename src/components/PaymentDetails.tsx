@@ -1,10 +1,18 @@
+import { useEffect, useState } from 'react';
 import { CreditCard, IndianRupee, Clock, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { DemoPaymentModal } from '@/components/DemoPaymentModal';
+import { isPaidOnline } from '@/lib/wallet';
 
 interface PaymentDetailsProps {
   booking: {
+    id?: string;
+    status?: string;
+    booking_reference?: string;
     total_amount?: number | null;
     payment_status?: string | null;
     payment_method?: string | null;
@@ -12,9 +20,40 @@ interface PaymentDetailsProps {
   subService?: null | undefined | {
     price_range: string;
   };
+  /** Called after the customer pays online, so the list can reload. */
+  onPaymentChanged?: () => void;
 }
 
-export function PaymentDetails({ booking, subService }: PaymentDetailsProps) {
+export function PaymentDetails({ booking, subService, onPaymentChanged }: PaymentDetailsProps) {
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+
+  const paidOnline = isPaidOnline(booking.payment_method, booking.payment_status);
+  const amount = booking.total_amount ?? 0;
+  const payable =
+    !!booking.id && amount > 0 && !paidOnline && booking.payment_status !== 'completed' &&
+    booking.status !== 'completed' && booking.status !== 'cancelled';
+
+  useEffect(() => {
+    if (!payable) return;
+    let active = true;
+    void supabase.rpc('is_demo_payment_enabled').then(({ data }) => {
+      if (active) setDemoEnabled(data === true);
+    });
+    return () => { active = false; };
+  }, [payable]);
+
+  const recordPayment = async () => {
+    if (!booking.id) return;
+    const { error } = await supabase.rpc('customer_pay_booking_demo', { p_booking_id: booking.id });
+    if (error) {
+      toast.error(error.message || 'Could not record the payment. Please try again.');
+      return;
+    }
+    toast.success('Paid online. Your provider no longer needs to collect cash.');
+    onPaymentChanged?.();
+  };
+
   const getPaymentStatusColor = (status?: string) => {
     switch (status) {
       case 'completed': return 'bg-green-100 text-green-800 border-green-200';
@@ -29,6 +68,7 @@ export function PaymentDetails({ booking, subService }: PaymentDetailsProps) {
       case 'cash_on_delivery': return 'Cash on Delivery';
       case 'card': return 'Credit/Debit Card';
       case 'upi': return 'UPI Payment';
+      case 'online': return 'Online payment';
       default: return 'Cash on Delivery';
     }
   };
@@ -94,13 +134,22 @@ export function PaymentDetails({ booking, subService }: PaymentDetailsProps) {
         )}
 
         {/* Payment Actions */}
-        {booking.payment_status === 'pending' && booking.payment_method !== 'cash_on_delivery' && (
-          <div className="pt-2">
-            <Button size="sm" className="w-full">
-              Complete Payment
+        {payable && demoEnabled && (
+          <div className="pt-2 space-y-2">
+            <Button size="sm" className="w-full" onClick={() => setPayOpen(true)}>
+              Pay ₹{amount.toLocaleString('en-IN')} online
             </Button>
+            <p className="text-xs text-muted-foreground text-center">Demo payment — no real money is charged.</p>
           </div>
         )}
+        <DemoPaymentModal
+          open={payOpen}
+          onOpenChange={setPayOpen}
+          amount={amount}
+          title="Pay for your booking"
+          description={booking.booking_reference ? `Booking ${booking.booking_reference}` : 'Online payment'}
+          onSuccess={() => void recordPayment()}
+        />
       </CardContent>
     </Card>
   );

@@ -74,3 +74,13 @@ export function payoutBlockReason(
 /** Shows only the last four digits of an account number. */
 export const maskAccountNumber = (value: string): string =>
   value.length <= 4 ? value : `${"•".repeat(Math.min(value.length - 4, 8))}${value.slice(-4)}`;
+
+/** True when the customer has already paid for the job online, so the platform holds the money. */
+export const isPaidOnline = (paymentMethod: string | null | undefined, paymentStatus: string | null | undefined): boolean =>
+  paymentMethod != null && paymentMethod !== "cash_on_delivery" && paymentStatus === "completed";
+
+/** What an online-paid job adds to the provider's wallet on completion: the amount paid minus the commission. */
+export function onlineJobWalletCredit(paidAmount: number, commission: number | null, commissionStatus: string | null): number {
+  const charged = commissionStatus === "waived" ? 0 : (commission ?? 0);
+  return paidAmount - charged;
+}

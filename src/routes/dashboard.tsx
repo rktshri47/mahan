@@ -450,6 +450,7 @@ function Dashboard() {
                   <ModernBookingCard 
                     booking={booking} 
                     onRateService={handleRateService}
+                    onPaymentChanged={fetchBookings}
                   />
                 </div>
               ))}

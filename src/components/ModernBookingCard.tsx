@@ -74,6 +74,7 @@ interface Booking {
 interface ModernBookingCardProps {
   booking: Booking;
   onRateService?: (booking: Booking) => void;
+  onPaymentChanged?: () => void;
 }
 
 const getStatusConfig = (status: string) => {
@@ -123,7 +124,7 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-export function ModernBookingCard({ booking, onRateService }: ModernBookingCardProps) {
+export function ModernBookingCard({ booking, onRateService, onPaymentChanged }: ModernBookingCardProps) {
   const navigate = useNavigate();
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -254,7 +255,7 @@ export function ModernBookingCard({ booking, onRateService }: ModernBookingCardP
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-3 pb-3">
-              <PaymentDetails booking={booking} subService={booking.sub_services} />
+              <PaymentDetails booking={booking} subService={booking.sub_services} {...(onPaymentChanged ? { onPaymentChanged } : {})} />
             </CollapsibleContent>
           </Collapsible>
 

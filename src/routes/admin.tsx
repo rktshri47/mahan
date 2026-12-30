@@ -47,6 +47,7 @@ import ServicesManagement from '@/components/ServicesManagement';
 import { ServiceChargesManagement } from '@/components/ServiceChargesManagement';
 import { AdminWallets } from '@/components/AdminWallets';
 import { BookingCommissionControl } from '@/components/BookingCommissionControl';
+import { isPaidOnline } from '@/lib/wallet';
 import { acceptBlockReason } from '@/lib/wallet';
 import { AdminProviderReview } from '@/components/AdminProviderReview';
 import { ProviderAssignmentControl } from '@/components/ProviderAssignmentControl';
@@ -90,6 +91,7 @@ interface Booking {
   status: string;
   total_amount?: number | null;
   payment_method?: string | null;
+  payment_status?: string | null;
   special_requirements?: string | null;
   provider_id?: string | null;
   assigned_at?: string | null;
@@ -625,6 +627,8 @@ const AdminDashboard = () => {
                                         bookingReference={booking.booking_reference}
                                         commissionAmount={booking.commission_amount ?? null}
                                         commissionStatus={booking.commission_status ?? 'pending'}
+                                        jobAmount={booking.total_amount ?? null}
+                                        amountEditable={booking.status !== 'completed' && !isPaidOnline(booking.payment_method, booking.payment_status)}
                                         defaultCommission={defaultCommission}
                                         onSaved={fetchAdminData}
                                       />

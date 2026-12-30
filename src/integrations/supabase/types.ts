@@ -1522,6 +1522,7 @@ export type Database = {
         Row: {
           created_at: string
           default_commission: number
+          demo_payments_enabled: boolean
           id: boolean
           min_balance: number
           recharge_payee_name: string | null
@@ -1533,6 +1534,7 @@ export type Database = {
         Insert: {
           created_at?: string
           default_commission?: number
+          demo_payments_enabled?: boolean
           id?: boolean
           min_balance?: number
           recharge_payee_name?: string | null
@@ -1543,6 +1545,7 @@ export type Database = {
         Update: {
           created_at?: string
           default_commission?: number
+          demo_payments_enabled?: boolean
           id?: boolean
           min_balance?: number
           recharge_payee_name?: string | null
@@ -1631,6 +1634,10 @@ export type Database = {
         Args: { p_approve: boolean; p_notes: string; p_request_id: string }
         Returns: boolean
       }
+      admin_set_booking_amount: {
+        Args: { p_amount: number; p_booking_id: string }
+        Returns: boolean
+      }
       admin_set_booking_commission: {
         Args: { p_amount: number; p_booking_id: string; p_waive: boolean }
         Returns: string
@@ -1648,6 +1655,10 @@ export type Database = {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
       }
+      customer_pay_booking_demo: {
+        Args: { p_booking_id: string }
+        Returns: string
+      }
       generate_bill_number: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1662,6 +1673,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_demo_payment_enabled: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       is_user_pro_member: { Args: { _user_id: string }; Returns: boolean }
