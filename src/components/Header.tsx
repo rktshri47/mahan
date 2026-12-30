@@ -36,7 +36,7 @@ const Header = () => {
 
   return (
     <header className="bg-background border-b border-border sticky top-0 z-50 backdrop-blur-xs bg-background/95">
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 py-2.5 sm:py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center space-x-2">
@@ -44,14 +44,14 @@ const Header = () => {
               <img
                 src={mangalHandsLogo.url}
                 alt="Mangal Hands logo"
-                className="h-11 w-11 rounded-lg object-contain shrink-0"
+                className="size-9 rounded-lg object-contain shrink-0 sm:size-11"
               />
               <div className="flex flex-col">
-                <span className="text-2xl font-heading font-bold">
+                <span className="text-lg font-heading font-bold leading-tight sm:text-2xl">
                   <span className="text-primary">Mangal</span>
                   <span className="text-accent"> Hands</span>
                 </span>
-                <span className="text-sm italic text-foreground tracking-tight">
+                <span className="text-xs italic text-foreground tracking-tight sm:text-sm">
                   Trusted Services
                 </span>
               </div>
@@ -63,7 +63,7 @@ const Header = () => {
             <Link to="/about" className="font-body text-foreground hover:text-primary transition-colors">
               About Us
             </Link>
-            <a href="#services" className="font-body text-foreground hover:text-primary transition-colors">
+            <a href="/#services" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
               Services
             </a>
             <Link to="/blog" className="font-body text-foreground hover:text-primary transition-colors">
@@ -166,7 +166,8 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden"
+            className="md:hidden flex size-11 items-center justify-center -mr-2"
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -180,7 +181,7 @@ const Header = () => {
               <Link to="/about" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                 About Us
               </Link>
-              <a href="#services" className="font-body text-foreground hover:text-primary transition-colors">
+              <a href="/#services" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                 Services
               </a>
               <Link to="/blog" className="font-body text-foreground hover:text-primary transition-colors">

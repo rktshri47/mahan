@@ -41,3 +41,5 @@ use the editor.
 - **Wallet balances move only through database functions** (`wallet_post_entry` and the admin/provider functions that call it), each writing a `wallet_ledger` row; app code never updates `provider_wallets` or booking commission fields directly. Why: every balance change must be auditable and tamper-proof.
 
 - **KYC documents are separate from public provider profiles.** Store private file paths in owner/admin-only document rows and create short-lived signed links on authenticated clicks. Why: identity documents must never become publicly shareable profile fields.
+
+- **Customer-facing service lists come from `serviceCatalogueQuery` in `src/lib/service-categories.ts`.** Homepage and booking read categories and services through it; admin screens invalidate it after changes. Why: one place decides which categories and services customers may see.

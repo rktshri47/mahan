@@ -1166,6 +1166,52 @@ export type Database = {
           },
         ]
       }
+      service_categories: {
+        Row: {
+          created_at: string
+          description: string
+          display_order: number
+          icon: string
+          id: string
+          is_active: boolean
+          is_featured: boolean
+          note: string | null
+          slug: string
+          theme: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          note?: string | null
+          slug: string
+          theme?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          note?: string | null
+          slug?: string
+          theme?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_category_charges: {
         Row: {
           booking_charge: number
@@ -1316,43 +1362,60 @@ export type Database = {
       }
       services: {
         Row: {
+          category_id: string | null
           created_at: string
           description: string
+          display_order: number
           icon: string
           id: string
           is_active: boolean
           is_popular: boolean | null
           name: string
           price_range: string
+          tagline: string | null
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
           created_at?: string
           description: string
+          display_order?: number
           icon: string
           id?: string
           is_active?: boolean
           is_popular?: boolean | null
           name: string
           price_range: string
+          tagline?: string | null
           title: string
           updated_at?: string
         }
         Update: {
+          category_id?: string | null
           created_at?: string
           description?: string
+          display_order?: number
           icon?: string
           id?: string
           is_active?: boolean
           is_popular?: boolean | null
           name?: string
           price_range?: string
+          tagline?: string | null
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "services_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sub_services: {
         Row: {

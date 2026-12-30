@@ -14,3 +14,5 @@
 - [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits (owner asked to be reminded).
 - [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
 - [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
+- [x] Service categories (5 groups, admin on/off and order), three new services added switched off, mobile-first homepage with category cards, how it works, booking card and phone WhatsApp/Call bar.
+- [ ] Category rule tests and a phone-size look at the new homepage — written, not run; waiting for the owner's permission.

@@ -7,14 +7,14 @@ import { CONTACT_INFO } from "@/lib/contact";
 const Hero = () => {
   return (
     <section aria-labelledby="home-intro-title" className="relative overflow-hidden bg-linear-to-br from-primary/5 via-surface to-background">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
         <div className="grid items-center gap-8 md:grid-cols-12 md:gap-6 lg:gap-10">
           <div className="min-w-0 md:col-span-7">
             <p className="mb-5 flex items-center gap-3 font-body text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               Tradition meets trust
               <span aria-hidden="true" className="h-px w-12 bg-primary/40" />
             </p>
-            <h1 id="home-intro-title" className="max-w-2xl font-heading text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <h1 id="home-intro-title" className="max-w-2xl font-heading text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               Pooja and home projects,<br />
               <span className="text-primary">done right.</span>
             </h1>
@@ -37,7 +37,7 @@ const Hero = () => {
               </Button>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-md md:col-span-5 md:max-w-none">
+          <div className="mx-auto w-full max-w-xs sm:max-w-md md:col-span-5 md:max-w-none">
             <img
               src={heroAsset.url}
               alt="A glowing diya with marigold flowers and green leaves"
