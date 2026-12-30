@@ -13,4 +13,4 @@
 - [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
 - [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits (owner asked to be reminded).
 - [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
-- [ ] Cancel/refund/credit rule tests and browser check — written, not run; waiting for the owner's permission.
+- [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
