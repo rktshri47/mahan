@@ -11,4 +11,6 @@
 - [ ] Payout rule tests and browser check of the payout flow — written, not run; waiting for the owner's permission.
 - [x] Online-paid jobs in demo mode: admin sets the job amount, customer pays with the demo screen, completion credits the paid amount and deducts commission.
 - [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
-- [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits; decide refunds for online-paid bookings the customer cancels.
+- [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits (owner asked to be reminded).
+- [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
+- [ ] Cancel/refund/credit rule tests and browser check — written, not run; waiting for the owner's permission.

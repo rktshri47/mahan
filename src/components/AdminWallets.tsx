@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { acceptBlockReason, effectiveMinBalance, formatRupees, walletEntryLabel } from "@/lib/wallet";
 import { AdminPayouts } from "@/components/AdminPayouts";
+import { AdminRefunds } from "@/components/AdminRefunds";
 
 interface Settings {
   min_balance: number;
@@ -292,6 +293,8 @@ export function AdminWallets() {
       </Card>
 
       <AdminPayouts wallets={wallets} settings={settings} onChanged={() => void load()} />
+
+      <AdminRefunds />
 
       <Card>
         <CardHeader>

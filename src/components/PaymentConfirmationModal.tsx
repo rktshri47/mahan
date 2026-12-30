@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { IndianRupee, CreditCard, Banknote } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { formatRupees, isPaidOnline, onlineJobWalletCredit } from "@/lib/wallet";
+import { amountPaidAhead, amountStillDue } from "@/lib/refunds";
 
 interface Booking {
   id: string;
@@ -21,6 +22,8 @@ interface Booking {
   service_type: string;
   payment_method?: string | null;
   total_amount?: number | null;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
   payment_status?: string | null;
   commission_amount?: number | null;
   commission_status?: string | null;
@@ -198,7 +201,9 @@ const PaymentConfirmationModal: React.FC<PaymentConfirmationModalProps> = ({
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-sm text-blue-800">
                 <strong>Cash on Delivery:</strong> Please ensure you have counted and verified the exact amount 
-                (₹{booking.total_amount?.toFixed(2)}) before confirming completion.
+                ({formatRupees(amountStillDue(booking))}) before confirming completion.
+                {amountPaidAhead(booking) > 0 &&
+                  ` The customer already paid an advance of ${formatRupees(amountPaidAhead(booking))}; it is added to your wallet.`}
               </p>
             </div>
           )}

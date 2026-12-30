@@ -8,6 +8,7 @@ import { StarRating } from "@/components/StarRating";
 import { BookingTimeline } from "@/components/BookingTimeline";
 import { PaymentDetails } from "@/components/PaymentDetails";  
 import { EnhancedProviderCard } from "@/components/EnhancedProviderCard";
+import { BookingChangeActions, type PendingReschedule } from "@/components/BookingChangeActions";
 import { useNavigate } from '@/lib/router-compat';
 import { 
   Calendar, 
@@ -49,6 +50,9 @@ interface Booking {
   total_amount?: number | null;
   payment_status?: string | null;
   payment_method?: string | null;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
+  cancel_reason?: string | null;
   service_providers?: {
     id: string;
     business_name: string;
@@ -75,6 +79,10 @@ interface ModernBookingCardProps {
   booking: Booking;
   onRateService?: (booking: Booking) => void;
   onPaymentChanged?: () => void;
+  /** The customer's Mangal Hands Credit, usable to pay for this booking. */
+  creditBalance?: number;
+  /** A reschedule request for this booking that is waiting for the admin. */
+  pendingReschedule?: PendingReschedule | null;
 }
 
 const getStatusConfig = (status: string) => {
@@ -124,7 +132,7 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-export function ModernBookingCard({ booking, onRateService, onPaymentChanged }: ModernBookingCardProps) {
+export function ModernBookingCard({ booking, onRateService, onPaymentChanged, creditBalance = 0, pendingReschedule = null }: ModernBookingCardProps) {
   const navigate = useNavigate();
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -255,7 +263,7 @@ export function ModernBookingCard({ booking, onRateService, onPaymentChanged }: 
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="px-3 pb-3">
-              <PaymentDetails booking={booking} subService={booking.sub_services} {...(onPaymentChanged ? { onPaymentChanged } : {})} />
+              <PaymentDetails booking={booking} subService={booking.sub_services} creditBalance={creditBalance} {...(onPaymentChanged ? { onPaymentChanged } : {})} />
             </CollapsibleContent>
           </Collapsible>
 
@@ -284,6 +292,18 @@ export function ModernBookingCard({ booking, onRateService, onPaymentChanged }: 
             </Collapsible>
           )}
         </div>
+
+        {booking.status === 'cancelled' && booking.cancel_reason && (
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            Cancelled: {booking.cancel_reason}
+          </p>
+        )}
+
+        <BookingChangeActions
+          booking={booking}
+          pendingReschedule={pendingReschedule}
+          onChanged={() => onPaymentChanged?.()}
+        />
 
         {/* Rating Section */}
         {booking.status === 'completed' && !booking.customer_rating && (

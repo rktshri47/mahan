@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { amountStillDue } from "@/lib/refunds";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,8 @@ interface Booking {
   started_at?: string | null;
   completed_at?: string | null;
   total_amount?: number | null;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
   payment_status?: string | null;
   payment_method?: string | null;
   payment_confirmed_at?: string | null;
@@ -363,7 +366,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                     <h5 className="font-medium text-status-in-progress mb-1">Cash Collection Instructions</h5>
                     <p className="text-sm text-status-in-progress">
                       {booking.total_amount != null
-                        ? `Collect ${formatAmount(booking.total_amount)} in cash from customer upon completion. `
+                        ? `Collect ${formatAmount(amountStillDue(booking))} in cash from customer upon completion. `
                         : 'Collect the agreed amount in cash from customer upon completion. '}
                       Confirm payment received to complete the job.
                     </p>

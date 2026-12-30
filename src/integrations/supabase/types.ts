@@ -367,6 +367,120 @@ export type Database = {
           },
         ]
       }
+      booking_refunds: {
+        Row: {
+          admin_notes: string | null
+          bank_amount: number
+          booking_id: string
+          cancelled_by: string
+          created_at: string
+          credit_amount: number
+          id: string
+          late: boolean
+          reason: string | null
+          reference: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          bank_amount?: number
+          booking_id: string
+          cancelled_by: string
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          late?: boolean
+          reason?: string | null
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          bank_amount?: number
+          booking_id?: string
+          cancelled_by?: string
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          late?: boolean
+          reason?: string | null
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_refunds_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_reschedule_requests: {
+        Row: {
+          admin_notes: string | null
+          booking_id: string
+          created_at: string
+          id: string
+          new_date: string
+          new_time: string
+          note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          booking_id: string
+          created_at?: string
+          id?: string
+          new_date: string
+          new_time: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          booking_id?: string
+          created_at?: string
+          id?: string
+          new_date?: string
+          new_time?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_reschedule_requests_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -419,6 +533,9 @@ export type Database = {
           booking_date: string
           booking_reference: string
           booking_time: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           commission_amount: number | null
           commission_deducted_at: string | null
           commission_status: string
@@ -467,6 +584,9 @@ export type Database = {
           booking_date: string
           booking_reference?: string
           booking_time: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           commission_amount?: number | null
           commission_deducted_at?: string | null
           commission_status?: string
@@ -514,6 +634,9 @@ export type Database = {
           booking_date?: string
           booking_reference?: string
           booking_time?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           commission_amount?: number | null
           commission_deducted_at?: string | null
           commission_status?: string
@@ -577,6 +700,79 @@ export type Database = {
           },
         ]
       }
+      customer_wallet_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          entry_type: string
+          id: string
+          notes: string | null
+          reference: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type: string
+          id?: string
+          notes?: string | null
+          reference?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          balance_before?: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type?: string
+          id?: string
+          notes?: string | null
+          reference?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_wallet_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -586,6 +782,7 @@ export type Database = {
           paid_at: string | null
           payment_method: string
           payment_status: string
+          purpose: string
           stripe_session_id: string | null
           transaction_id: string | null
           updated_at: string
@@ -599,6 +796,7 @@ export type Database = {
           paid_at?: string | null
           payment_method?: string
           payment_status?: string
+          purpose?: string
           stripe_session_id?: string | null
           transaction_id?: string | null
           updated_at?: string
@@ -611,6 +809,7 @@ export type Database = {
           paid_at?: string | null
           payment_method?: string
           payment_status?: string
+          purpose?: string
           stripe_session_id?: string | null
           transaction_id?: string | null
           updated_at?: string
@@ -1587,6 +1786,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_adjust_customer_credit: {
+        Args: {
+          p_amount: number
+          p_entry_type: string
+          p_notes: string
+          p_user_id: string
+        }
+        Returns: number
+      }
       admin_adjust_wallet: {
         Args: {
           p_amount: number
@@ -1600,6 +1808,20 @@ export type Database = {
       admin_assign_provider: {
         Args: { p_booking_id: string; p_provider_id: string }
         Returns: boolean
+      }
+      admin_cancel_booking: {
+        Args: { p_booking_id: string; p_reason: string; p_to_credit: boolean }
+        Returns: boolean
+      }
+      admin_find_customers: {
+        Args: { p_search: string }
+        Returns: {
+          credit_balance: number
+          customer_id: string
+          email: string
+          full_name: string
+          phone: string
+        }[]
       }
       admin_provider_assignment_options: {
         Args: { p_booking_id: string }
@@ -1634,6 +1856,23 @@ export type Database = {
         Args: { p_approve: boolean; p_notes: string; p_request_id: string }
         Returns: boolean
       }
+      admin_review_refund: {
+        Args: {
+          p_approve: boolean
+          p_notes?: string
+          p_reference?: string
+          p_refund_id: string
+        }
+        Returns: boolean
+      }
+      admin_review_reschedule: {
+        Args: { p_approve: boolean; p_notes?: string; p_request_id: string }
+        Returns: boolean
+      }
+      admin_set_booking_advance: {
+        Args: { p_amount: number; p_booking_id: string }
+        Returns: boolean
+      }
       admin_set_booking_amount: {
         Args: { p_amount: number; p_booking_id: string }
         Returns: boolean
@@ -1650,13 +1889,53 @@ export type Database = {
         }
         Returns: boolean
       }
+      booking_open_refund: {
+        Args: {
+          p_booking_id: string
+          p_by: string
+          p_late: boolean
+          p_reason: string
+          p_to_credit: boolean
+          p_user_id: string
+        }
+        Returns: string
+      }
       booking_slot_times: { Args: { p_time: string }; Returns: string[] }
+      booking_start_at: {
+        Args: { p_date: string; p_time: string }
+        Returns: string
+      }
       confirm_payment_and_complete_booking: {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
       }
-      customer_pay_booking_demo: {
-        Args: { p_booking_id: string }
+      customer_cancel_booking: {
+        Args: { p_booking_id: string; p_reason: string; p_to_credit: boolean }
+        Returns: Json
+      }
+      customer_pay_booking: {
+        Args: { p_booking_id: string; p_kind: string; p_use_credit: boolean }
+        Returns: Json
+      }
+      customer_request_reschedule: {
+        Args: {
+          p_booking_id: string
+          p_date: string
+          p_note: string
+          p_time: string
+        }
+        Returns: string
+      }
+      customer_wallet_post_entry: {
+        Args: {
+          p_amount: number
+          p_booking_id: string
+          p_created_by: string
+          p_entry_type: string
+          p_notes: string
+          p_reference: string
+          p_user_id: string
+        }
         Returns: string
       }
       generate_bill_number: {

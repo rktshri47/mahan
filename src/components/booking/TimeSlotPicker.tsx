@@ -16,7 +16,7 @@ interface TimeSlotPickerProps {
   selectedDate?: Date;
 }
 
-const timeSlots: TimeSlot[] = [
+export const timeSlots: TimeSlot[] = [
   { value: "9:00 AM - 11:00 AM", label: "9:00 - 11:00 AM", period: "morning", isPopular: true },
   { value: "11:00 AM - 1:00 PM", label: "11:00 - 1:00 PM", period: "morning" },
   { value: "1:00 PM - 3:00 PM", label: "1:00 - 3:00 PM", period: "afternoon", isPopular: true },

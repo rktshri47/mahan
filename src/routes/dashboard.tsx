@@ -31,6 +31,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { Navigate } from "@/lib/router-compat";
 import { isToday, isThisWeek, isThisMonth, isAfter, subMonths } from 'date-fns';
 import { getServiceIcon } from "@/lib/service-icon";
+import { CustomerCreditCard } from "@/components/CustomerCreditCard";
+import type { PendingReschedule } from "@/components/BookingChangeActions";
 
 interface Booking {
   id: string;
@@ -55,6 +57,9 @@ interface Booking {
   total_amount?: number | null;
   payment_status?: string | null;
   payment_method?: string | null;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
+  cancel_reason?: string | null;
   service_providers?: {
     id: string;
     business_name: string;
@@ -95,6 +100,8 @@ function Dashboard() {
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [services, setServices] = useState<any[]>([]);
   const [showServices, setShowServices] = useState(false);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [reschedules, setReschedules] = useState<Record<string, PendingReschedule>>({});
   const { toast } = useToast();
   const { user } = useAuth();
   const { role, loading: roleLoading } = useUserRole();
@@ -162,6 +169,21 @@ function Dashboard() {
       if (data) {
         setBookings(data);
       }
+
+      const [walletRes, rescheduleRes] = await Promise.all([
+        supabase.from('customer_wallets').select('balance').eq('user_id', user.id).maybeSingle(),
+        supabase
+          .from('booking_reschedule_requests')
+          .select('booking_id, new_date, new_time')
+          .eq('user_id', user.id)
+          .eq('status', 'pending'),
+      ]);
+      setCreditBalance(walletRes.data?.balance ?? null);
+      setReschedules(
+        Object.fromEntries(
+          (rescheduleRes.data ?? []).map((row) => [row.booking_id, { new_date: row.new_date, new_time: row.new_time }]),
+        ),
+      );
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -298,6 +320,12 @@ function Dashboard() {
           {isPro && membership && (
             <div className="animate-fade-in mb-8">
               <MembershipCard membership={membership} />
+            </div>
+          )}
+
+          {user && creditBalance !== null && (
+            <div className="animate-fade-in">
+              <CustomerCreditCard userId={user.id} balance={creditBalance} />
             </div>
           )}
 
@@ -451,6 +479,8 @@ function Dashboard() {
                     booking={booking} 
                     onRateService={handleRateService}
                     onPaymentChanged={fetchBookings}
+                    creditBalance={creditBalance ?? 0}
+                    pendingReschedule={reschedules[booking.id] ?? null}
                   />
                 </div>
               ))}

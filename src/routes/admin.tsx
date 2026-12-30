@@ -47,6 +47,7 @@ import ServicesManagement from '@/components/ServicesManagement';
 import { ServiceChargesManagement } from '@/components/ServiceChargesManagement';
 import { AdminWallets } from '@/components/AdminWallets';
 import { BookingCommissionControl } from '@/components/BookingCommissionControl';
+import { AdminCancelBooking } from '@/components/AdminCancelBooking';
 import { isPaidOnline } from '@/lib/wallet';
 import { acceptBlockReason } from '@/lib/wallet';
 import { AdminProviderReview } from '@/components/AdminProviderReview';
@@ -89,6 +90,8 @@ interface Booking {
   booking_time: string;
   address: string;
   status: string;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
   total_amount?: number | null;
   payment_method?: string | null;
   payment_status?: string | null;
@@ -628,7 +631,8 @@ const AdminDashboard = () => {
                                         commissionAmount={booking.commission_amount ?? null}
                                         commissionStatus={booking.commission_status ?? 'pending'}
                                         jobAmount={booking.total_amount ?? null}
-                                        amountEditable={booking.status !== 'completed' && !isPaidOnline(booking.payment_method, booking.payment_status)}
+                                        advanceAmount={booking.advance_amount ?? null}
+                                        amountEditable={booking.status !== 'completed' && !booking.advance_paid_at && !isPaidOnline(booking.payment_method, booking.payment_status)}
                                         defaultCommission={defaultCommission}
                                         onSaved={fetchAdminData}
                                       />
@@ -643,6 +647,9 @@ const AdminDashboard = () => {
                                          booking.status === 'in_progress' ? 'In Progress' :
                                          approvedProviders.length === 0 ? 'No providers available' : 'N/A'}
                                       </span>
+                                    )}
+                                    {!['completed', 'cancelled'].includes(booking.status) && (
+                                      <AdminCancelBooking bookingId={booking.id} bookingReference={booking.booking_reference} onCancelled={fetchAdminData} />
                                     )}
                                   </TableCell>
                                 </TableRow>
