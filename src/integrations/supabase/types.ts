@@ -536,6 +536,8 @@ export type Database = {
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          city: string | null
+          city_id: string | null
           commission_amount: number | null
           commission_deducted_at: string | null
           commission_status: string
@@ -555,6 +557,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_method: string | null
           payment_status: string | null
+          postal_code: string | null
           price_negotiation_completed: boolean | null
           price_negotiation_completed_at: string | null
           provider_id: string | null
@@ -562,6 +565,7 @@ export type Database = {
           service_type: string
           special_requirements: string | null
           started_at: string | null
+          state: string | null
           status: string
           sub_service_id: string | null
           total_amount: number | null
@@ -587,6 +591,8 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          city?: string | null
+          city_id?: string | null
           commission_amount?: number | null
           commission_deducted_at?: string | null
           commission_status?: string
@@ -606,6 +612,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          postal_code?: string | null
           price_negotiation_completed?: boolean | null
           price_negotiation_completed_at?: string | null
           provider_id?: string | null
@@ -613,6 +620,7 @@ export type Database = {
           service_type: string
           special_requirements?: string | null
           started_at?: string | null
+          state?: string | null
           status?: string
           sub_service_id?: string | null
           total_amount?: number | null
@@ -637,6 +645,8 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          city?: string | null
+          city_id?: string | null
           commission_amount?: number | null
           commission_deducted_at?: string | null
           commission_status?: string
@@ -656,6 +666,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          postal_code?: string | null
           price_negotiation_completed?: boolean | null
           price_negotiation_completed_at?: string | null
           provider_id?: string | null
@@ -663,6 +674,7 @@ export type Database = {
           service_type?: string
           special_requirements?: string | null
           started_at?: string | null
+          state?: string | null
           status?: string
           sub_service_id?: string | null
           total_amount?: number | null
@@ -670,6 +682,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "service_cities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_provider_id_fkey"
             columns: ["provider_id"]
@@ -1250,6 +1269,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      service_cities: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          state: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       service_providers: {
         Row: {

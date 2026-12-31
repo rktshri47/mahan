@@ -99,6 +99,13 @@
       "when": 1798606794546,
       "tag": "0013_service_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798682917599,
+      "tag": "0014_service_cities_and_booking_city",
+      "breakpoints": true
     }
   ]
 }

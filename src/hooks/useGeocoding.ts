@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { geocodeAddressFn, reverseGeocodeFn, autocompleteAddressFn } from '@/lib/geo.functions';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+
+// Location lookups need a signed-in user; signed-out visitors simply get no result.
+const isSignedIn = async () => !!(await supabase.auth.getSession()).data.session;
 
 interface GeocodeResult {
   latitude: number;
@@ -29,6 +33,7 @@ export function useGeocoding() {
   const autocompleteFn = useServerFn(autocompleteAddressFn);
 
   const geocodeAddress = async (address: string): Promise<GeocodeResult | null> => {
+    if (!(await isSignedIn())) return null;
     setLoading(true);
     try {
       const data = await geocodeFn({ data: { address } });
@@ -56,6 +61,7 @@ export function useGeocoding() {
   };
 
   const reverseGeocode = async (lat: number, lng: number): Promise<GeocodeResult | null> => {
+    if (!(await isSignedIn())) return null;
     setLoading(true);
     try {
       const data = await reverseFn({ data: { lat, lng } });
@@ -78,7 +84,7 @@ export function useGeocoding() {
   };
 
   const getAutocompleteSuggestions = async (input: string): Promise<AutocompleteSuggestion[]> => {
-    if (input.length < 3) return [];
+    if (input.length < 3 || !(await isSignedIn())) return [];
 
     try {
       const data = await autocompleteFn({ data: { input } });

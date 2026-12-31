@@ -30,6 +30,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AddressSelector from "./AddressSelector";
+import { useQuery } from "@tanstack/react-query";
+import { Input as TextInput } from "@/components/ui/input";
+import { PIN_CODE_PATTERN, activeCitiesQuery, findServiceCity, type AddressDetails } from "@/lib/service-cities";
 import { AddressManager } from "./AddressManager";
 import { TimeSlotPicker } from "./booking/TimeSlotPicker";
 
@@ -39,6 +42,9 @@ const FormSchema = z.object({
   }),
   timeSlot: z.string().min(1, "Please select a time slot"),
   address: z.string().min(5, "Please provide your full address"),
+  city: z.string().trim().min(2, "Please enter your city"),
+  state: z.string().trim().min(2, "Please enter your state"),
+  pincode: z.string().trim().regex(PIN_CODE_PATTERN, "Enter a 6-digit PIN code"),
   phone: z.string().min(10, "Phone number must be at least 10 digits").regex(/^[0-9+\s-()]+$/, "Invalid phone number format"),
   requirements: z.string().optional(),
 });
@@ -72,8 +78,23 @@ const AddressBookingDetailsStep = ({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       phone: profile?.phone || "",
+      city: "",
+      state: "",
+      pincode: "",
     },
   });
+  const { data: activeCities = [] } = useQuery(activeCitiesQuery);
+  const enteredCity = form.watch("city");
+  const outsideServedCities =
+    activeCities.length > 0 && (enteredCity ?? "").trim().length >= 2 && !findServiceCity(activeCities, enteredCity);
+
+  /** Fills City, State and PIN code from the chosen address; a different address without them clears the fields. */
+  const applyAddressDetails = (address: string, details: AddressDetails | undefined) => {
+    if (!details?.city && address === form.getValues("address")) return;
+    form.setValue("city", details?.city ?? "");
+    form.setValue("state", details?.state ?? "");
+    form.setValue("pincode", details?.postal_code ?? "");
+  };
 
   // Phase 3: Auto-fill phone number when profile loads
   useEffect(() => {
@@ -108,6 +129,11 @@ const AddressBookingDetailsStep = ({
             : undefined
         };
         
+        applyAddressDetails(defaultAddress.address_text, {
+          city: defaultAddress.city,
+          state: defaultAddress.state,
+          postal_code: defaultAddress.postal_code,
+        });
         form.setValue('address', defaultAddress.address_text);
         setAddressData(addressInfo);
         setAutoFilledAddress(true);
@@ -242,7 +268,8 @@ const AddressBookingDetailsStep = ({
                       {user ? (
                         <AddressManager
                           userId={user.id}
-                          onSelectAddress={(address) => {
+                          onSelectAddress={(address, details) => {
+                            applyAddressDetails(address, details);
                             field.onChange(address);
                             setAddressData({ text: address });
                           }}
@@ -266,6 +293,57 @@ const AddressBookingDetailsStep = ({
                     </FormItem>
                   )}
                 />
+
+                {/* City, state and PIN code: filled from the address when known */}
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <FormField
+                      control={form.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="font-body">City</FormLabel>
+                          <FormControl>
+                            <TextInput placeholder="e.g. Lucknow" autoComplete="address-level2" maxLength={80} {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="state"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="font-body">State</FormLabel>
+                          <FormControl>
+                            <TextInput placeholder="e.g. Uttar Pradesh" autoComplete="address-level1" maxLength={80} {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="pincode"
+                      render={({ field }) => (
+                        <FormItem className="col-span-2 sm:col-span-1">
+                          <FormLabel className="font-body">PIN code</FormLabel>
+                          <FormControl>
+                            <TextInput placeholder="6 digits" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  {outsideServedCities && (
+                    <p className="text-xs text-muted-foreground">
+                      We currently serve {activeCities.map((city) => city.name).join(", ")}. You can still book — our
+                      team will confirm availability for your city.
+                    </p>
+                  )}
+                </div>
 
                 {/* Phone Number - Now Third, Auto-filled */}
                 <FormField

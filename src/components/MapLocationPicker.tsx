@@ -7,14 +7,42 @@ import { MapPin, Navigation, Loader2, X, ChevronDown, ChevronUp } from 'lucide-r
 import { toast } from 'sonner';
 import { useGeocoding } from '@/hooks/useGeocoding';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useServerFn } from '@tanstack/react-start';
-import { getGoogleMapsKeyFn } from '@/lib/geo.functions';
+import type { AddressDetails } from '@/lib/service-cities';
 import { useLocation } from '@/contexts/LocationContext';
+
+const toDetails = (result: { city?: string | null; state?: string | null; postal_code?: string | null }): AddressDetails => ({
+  city: result.city ?? null,
+  state: result.state ?? null,
+  postal_code: result.postal_code ?? null,
+});
+
+let mapsScript: Promise<void> | null = null;
+
+/** Loads the Maps JavaScript API once; resolves when Google calls back. */
+function loadGoogleMaps(apiKey: string): Promise<void> {
+  if (window.google?.maps?.Map) return Promise.resolve();
+  mapsScript ??= new Promise<void>((resolve, reject) => {
+    window.__mhMapsReady = () => resolve();
+    const channel: unknown = import.meta.env['VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID'];
+    const script = document.createElement('script');
+    script.src =
+      `https://maps.googleapis.com/maps/api/js?key=${apiKey}&loading=async&callback=__mhMapsReady&language=en&region=IN` +
+      (typeof channel === 'string' && channel ? `&channel=${channel}` : '');
+    script.async = true;
+    script.onerror = () => {
+      mapsScript = null;
+      reject(new Error('Failed to load Google Maps'));
+    };
+    document.head.appendChild(script);
+  });
+  return mapsScript;
+}
 
 interface MapLocationPickerProps {
   onLocationSelect: (location: {
     address: string;
     coordinates: { lat: number; lng: number };
+    details?: AddressDetails | undefined;
   }) => void;
   initialLocation?: { lat: number; lng: number } | undefined;
   isOpen: boolean;
@@ -203,6 +231,7 @@ export function MapLocationPicker({
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoadingMap, setIsLoadingMap] = useState(false);
   const [currentAddress, setCurrentAddress] = useState("");
+  const [currentDetails, setCurrentDetails] = useState<AddressDetails | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [manualAddressMode, setManualAddressMode] = useState(false);
@@ -215,35 +244,21 @@ export function MapLocationPicker({
     lastError: '',
   });
   const { reverseGeocode, geocodeAddress } = useGeocoding();
-  const fetchMapsKey = useServerFn(getGoogleMapsKeyFn);
   const { locationData, requestLocation, loading: locationLoading } = useLocation();
 
-  // Load Google Maps API key on mount
+  // The browser key comes with the Google Maps connection
   useEffect(() => {
-    let cancelled = false;
-    fetchMapsKey()
-      .then(({ apiKey }) => {
-        if (cancelled) return;
-        if (apiKey) {
-          setGoogleApiKey(apiKey);
-          setDebugInfo(prev => ({ ...prev, hasApiKey: true }));
-        } else {
-          const errorMsg = 'Could not load map API key';
-          setMapError(errorMsg);
-          setDebugInfo(prev => ({ ...prev, lastError: errorMsg }));
-          setManualAddressMode(true);
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error('[GoogleMaps] Exception fetching API key:', err);
-        const errorMsg = 'Map service unavailable';
-        setMapError(errorMsg);
-        setDebugInfo(prev => ({ ...prev, lastError: errorMsg }));
-        setManualAddressMode(true);
-      });
-    return () => { cancelled = true; };
-  }, [fetchMapsKey]);
+    const apiKey: unknown = import.meta.env['VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY'];
+    if (typeof apiKey === 'string' && apiKey) {
+      setGoogleApiKey(apiKey);
+      setDebugInfo(prev => ({ ...prev, hasApiKey: true }));
+    } else {
+      const errorMsg = 'Map service unavailable';
+      setMapError(errorMsg);
+      setDebugInfo(prev => ({ ...prev, lastError: errorMsg }));
+      setManualAddressMode(true);
+    }
+  }, []);
 
   // Check if container is ready
   useEffect(() => {
@@ -314,25 +329,7 @@ export function MapLocationPicker({
     let isCleanedUp = false;
     let initTimeout: NodeJS.Timeout;
 
-    // Load Google Maps script
-    const loadGoogleMaps = () => {
-      return new Promise<void>((resolve, reject) => {
-        if (window.google?.maps) {
-          resolve();
-          return;
-        }
-
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${googleApiKey}&libraries=places`;
-        script.async = true;
-        script.defer = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load Google Maps'));
-        document.head.appendChild(script);
-      });
-    };
-
-    loadGoogleMaps()
+    loadGoogleMaps(googleApiKey)
       .then(() => {
         if (isCleanedUp || !mapContainer.current || !window.google) return;
 
@@ -349,6 +346,7 @@ export function MapLocationPicker({
           streetViewControl: false,
           fullscreenControl: false,
           zoomControl: true,
+          clickableIcons: false,
         });
 
         // Create draggable marker
@@ -374,6 +372,7 @@ export function MapLocationPicker({
             const result = await reverseGeocode(lat, lng);
             if (result) {
               setCurrentAddress(result.formatted_address);
+              setCurrentDetails(toDetails(result));
             }
           } catch (err) {
             console.error('[GoogleMaps] Reverse geocode error:', err);
@@ -395,6 +394,7 @@ export function MapLocationPicker({
             const result = await reverseGeocode(lat, lng);
             if (result) {
               setCurrentAddress(result.formatted_address);
+              setCurrentDetails(toDetails(result));
             }
           } catch (err) {
             console.error('[GoogleMaps] Reverse geocode error:', err);
@@ -406,6 +406,7 @@ export function MapLocationPicker({
           .then((result) => {
             if (result) {
               setCurrentAddress(result.formatted_address);
+              setCurrentDetails(toDetails(result));
             }
           })
           .catch((err) => {
@@ -462,6 +463,7 @@ export function MapLocationPicker({
       const newLocation = { lat: locationData.latitude, lng: locationData.longitude };
       setCurrentLocation(newLocation);
       setCurrentAddress(locationData.address);
+      setCurrentDetails({ city: locationData.city ?? null, state: locationData.state ?? null, postal_code: null });
       
       if (map.current && marker.current) {
         map.current.panTo({ lat: locationData.latitude, lng: locationData.longitude });
@@ -483,6 +485,7 @@ export function MapLocationPicker({
         const newLocation = { lat: result.latitude, lng: result.longitude };
         setCurrentLocation(newLocation);
         setCurrentAddress(result.formatted_address);
+              setCurrentDetails(toDetails(result));
         
         if (map.current && marker.current) {
           map.current.panTo({ lat: result.latitude, lng: result.longitude });
@@ -516,6 +519,7 @@ export function MapLocationPicker({
       onLocationSelect({
         address: currentAddress,
         coordinates: currentLocation,
+        details: currentDetails ?? undefined,
       });
       if (autoCloseOnSelect) {
         onClose();

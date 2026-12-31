@@ -89,6 +89,9 @@ interface Booking {
   booking_date: string;
   booking_time: string;
   address: string;
+  city?: string | null;
+  postal_code?: string | null;
+  city_id?: string | null;
   status: string;
   advance_amount?: number | null;
   advance_paid_at?: string | null;
@@ -384,7 +387,8 @@ const AdminDashboard = () => {
     const serviceType = booking.service_type || '';
     const matchesSearch = bookingRef.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
                          customerName.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
-                         serviceType.toLowerCase().includes(bookingsSearchTerm.toLowerCase());
+                         serviceType.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
+                         (booking.city ?? '').toLowerCase().includes(bookingsSearchTerm.toLowerCase());
     const matchesStatus = bookingsStatusFilter === 'all' || booking.status === bookingsStatusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -601,7 +605,15 @@ const AdminDashboard = () => {
                                   <TableCell className="font-medium">
                                     {booking.booking_reference}
                                   </TableCell>
-                                  <TableCell>{booking.customer_name}</TableCell>
+                                  <TableCell>
+                                    <div>{booking.customer_name}</div>
+                                    {booking.city && (
+                                      <div className="text-xs text-muted-foreground">
+                                        {[booking.city, booking.postal_code].filter(Boolean).join(' • ')}
+                                        {!booking.city_id && ' • outside your cities'}
+                                      </div>
+                                    )}
+                                  </TableCell>
                                   <TableCell>{booking.service_type}</TableCell>
                                   <TableCell>{booking.booking_date}</TableCell>
                                   <TableCell>

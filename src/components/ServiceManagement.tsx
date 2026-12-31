@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQueryClient } from "@tanstack/react-query";
 import { serviceCatalogueQuery } from "@/lib/service-categories";
 import { ServiceCategoryManagement, type AdminCategory } from "./ServiceCategoryManagement";
+import { ServiceCityManagement } from "./ServiceCityManagement";
 
 const NO_CATEGORY = "none";
 
@@ -206,6 +207,7 @@ export const ServiceManagement = () => {
 
   return (
     <div className="space-y-6">
+      <ServiceCityManagement />
       <ServiceCategoryManagement
         categories={categories}
         serviceCounts={Object.fromEntries(

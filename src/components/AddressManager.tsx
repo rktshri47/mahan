@@ -12,6 +12,7 @@ import { useLocation } from "@/contexts/LocationContext";
 import { useGeocoding } from "@/hooks/useGeocoding";
 import { MapLocationPicker } from "./MapLocationPicker";
 import { cn } from "@/lib/utils";
+import type { AddressDetails } from "@/lib/service-cities";
 
 interface SavedAddress {
   id: string;
@@ -20,11 +21,15 @@ interface SavedAddress {
   is_default: boolean;
   latitude?: number | null;
   longitude?: number | null;
+  city?: string | null;
+  state?: string | null;
+  postal_code?: string | null;
 }
 
 interface AddressManagerProps {
   userId: string;
-  onSelectAddress: (address: string) => void;
+  /** details carry the city, state and PIN code when the address has them. */
+  onSelectAddress: (address: string, details?: AddressDetails | undefined) => void;
   selectedAddress?: string;
 }
 
@@ -42,7 +47,7 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
   const [showSuggestions, setShowSuggestions] = useState(false);
   const suggestionTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<string>("");
-  const [tempMapAddress, setTempMapAddress] = useState<{ address: string; coordinates: { lat: number; lng: number } } | null>(null);
+  const [tempMapAddress, setTempMapAddress] = useState<{ address: string; coordinates: { lat: number; lng: number }; details?: AddressDetails | undefined } | null>(null);
 
   useEffect(() => {
     fetchSavedAddresses();
@@ -126,10 +131,13 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
     try {
       // Try to geocode if we don't have coordinates
       let coords = addressCoordinates;
+      let details: AddressDetails | undefined =
+        tempMapAddress && tempMapAddress.address === newAddress ? tempMapAddress.details : undefined;
       if (!coords) {
         const result = await geocodeAddress(newAddress);
         if (result) {
           coords = { lat: result.latitude, lng: result.longitude };
+          details = { city: result.city ?? null, state: result.state ?? null, postal_code: result.postal_code ?? null };
         }
       }
 
@@ -140,12 +148,15 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
         is_default: savedAddresses.length === 0,
         latitude: coords?.lat ?? null,
         longitude: coords?.lng ?? null,
+        city: details?.city ?? null,
+        state: details?.state ?? null,
+        postal_code: details?.postal_code ?? null,
       });
 
       if (error) throw error;
 
       toast.success("Address saved & selected!");
-      onSelectAddress(newAddress);
+      onSelectAddress(newAddress, details);
       setNewAddress("");
       setNewLabel("home");
       setAddressCoordinates(null);
@@ -249,11 +260,15 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
               setSelectedId(id);
               
               if (id === "temp-map-address" && tempMapAddress) {
-                onSelectAddress(tempMapAddress.address);
+                onSelectAddress(tempMapAddress.address, tempMapAddress.details);
               } else {
                 const address = savedAddresses.find(a => a.id === id);
                 if (address) {
-                  onSelectAddress(address.address_text);
+                  onSelectAddress(address.address_text, {
+                    city: address.city ?? null,
+                    state: address.state ?? null,
+                    postal_code: address.postal_code ?? null,
+                  });
                 }
               }
             }}
@@ -268,7 +283,7 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
                   )}
                   onClick={() => {
                     setSelectedId("temp-map-address");
-                    onSelectAddress(tempMapAddress.address);
+                    onSelectAddress(tempMapAddress.address, tempMapAddress.details);
                   }}
                 >
                   <CardContent className="p-4">
@@ -329,7 +344,11 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
                   )}
                   onClick={() => {
                     setSelectedId(address.id);
-                    onSelectAddress(address.address_text);
+                    onSelectAddress(address.address_text, {
+                    city: address.city ?? null,
+                    state: address.state ?? null,
+                    postal_code: address.postal_code ?? null,
+                  });
                   }}
                 >
                   <CardContent className="p-4">
@@ -530,7 +549,7 @@ export function AddressManager({ userId, onSelectAddress, selectedAddress }: Add
           setTempMapAddress(location);
           setNewAddress(location.address);
           setAddressCoordinates(location.coordinates);
-          onSelectAddress(location.address);
+          onSelectAddress(location.address, location.details);
           toast.success("Address selected. Review and save below or close to use temporarily.");
         }}
         initialLocation={locationData ? { lat: locationData.latitude, lng: locationData.longitude } : undefined}
