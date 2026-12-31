@@ -1310,6 +1310,69 @@ export type Database = {
           },
         ]
       }
+      razorpay_orders: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          created_at: string
+          credit_amount: number
+          id: string
+          paid_at: string | null
+          plan: Database["public"]["Enums"]["membership_plan"] | null
+          purpose: string
+          rzp_order_id: string | null
+          rzp_payment_id: string | null
+          service_id: string | null
+          status: string
+          updated_at: string
+          used_booking_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          paid_at?: string | null
+          plan?: Database["public"]["Enums"]["membership_plan"] | null
+          purpose: string
+          rzp_order_id?: string | null
+          rzp_payment_id?: string | null
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+          used_booking_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          paid_at?: string | null
+          plan?: Database["public"]["Enums"]["membership_plan"] | null
+          purpose?: string
+          rzp_order_id?: string | null
+          rzp_payment_id?: string | null
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+          used_booking_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "razorpay_orders_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_categories: {
         Row: {
           created_at: string
@@ -2237,6 +2300,10 @@ export type Database = {
         Args: { p_booking_id: string; p_kind: string; p_use_credit: boolean }
         Returns: Json
       }
+      customer_quote_booking_payment: {
+        Args: { p_booking_id: string; p_kind: string; p_use_credit: boolean }
+        Returns: Json
+      }
       customer_request_reschedule: {
         Args: {
           p_booking_id: string
@@ -2295,6 +2362,10 @@ export type Database = {
       provider_request_payout: {
         Args: { p_amount: number; p_method: string }
         Returns: string
+      }
+      razorpay_fulfil_order: {
+        Args: { p_order_id: string; p_payment_id: string }
+        Returns: Json
       }
       resubmit_provider_application: {
         Args: { p_provider_id: string }

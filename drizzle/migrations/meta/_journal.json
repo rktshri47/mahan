@@ -127,6 +127,13 @@
       "when": 1798685517370,
       "tag": "0017_provider_city_recommendation",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798704861889,
+      "tag": "0018_razorpay_live_payments",
+      "breakpoints": true
     }
   ]
 }
