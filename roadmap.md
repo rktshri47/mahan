@@ -22,5 +22,7 @@
 - [ ] Phase 2a checks: staff rule tests written, not run; Settings screen not opened in the browser — waiting for the owner's permission.
 - [x] Staff & city plan, phase 2b: limited dashboards for Ops, Finance, Support, State/Zone and City Managers with city-wise data access enforced in the database; Finance refused above the large-amount limit.
 - [ ] Phase 2b checks: role rule tests written, not run; no staff account of a limited role exists yet, so the limited dashboards were not opened — waiting for the owner's permission and a real staff member.
-- [ ] Staff & city plan, phase 3: two-step provider approval (City review, HQ final), Super Admin approval step above the large-amount limit (today it is refused for Finance).
+- [x] Staff & city plan, phase 3a: City/State Manager recommends a pending provider (approve or reject with a note), headquarters sees it and gives the final decision; recorded in the Activity Record.
+- [ ] Phase 3a checks: recommendation rule tests written, not run; no City Manager account exists yet, so the recommend screen was not opened — waiting for the owner's permission.
+- [ ] Staff & city plan, phase 3b: Super Admin approval step above the large-amount limit (today it is refused for Finance).
 - [ ] Staff & city plan, phase 4: City + Category managers, State/Zone managers, city-wise reports.

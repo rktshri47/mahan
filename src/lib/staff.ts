@@ -79,6 +79,8 @@ const FIELD_LABELS: Record<string, string> = {
   price_range: "Price",
   category_id: "Category",
   role: "Role",
+  recommendation: "City recommendation",
+  note: "Note",
   staff_role: "Staff role",
   areas: "Areas",
   large_amount_limit: "Large-amount limit",
@@ -217,6 +219,7 @@ export type StaffCapability =
   | "bookings_change"
   | "providers_view"
   | "providers_review"
+  | "providers_recommend"
   | "kyc_view"
   | "finance";
 
@@ -224,8 +227,8 @@ const LIMITED_ROLE_CAPABILITIES: Partial<Record<StaffRole, StaffCapability[]>> =
   operations_manager: ["bookings_view", "bookings_assign", "bookings_pricing", "bookings_change", "providers_view", "providers_review", "kyc_view"],
   finance_manager: ["bookings_view", "providers_view", "finance"],
   support_manager: ["bookings_view", "bookings_change", "providers_view"],
-  state_manager: ["bookings_view", "bookings_assign", "bookings_pricing", "bookings_change", "providers_view", "kyc_view"],
-  city_manager: ["bookings_view", "bookings_assign", "bookings_change", "providers_view", "kyc_view"],
+  state_manager: ["bookings_view", "bookings_assign", "bookings_pricing", "bookings_change", "providers_view", "providers_recommend", "kyc_view"],
+  city_manager: ["bookings_view", "bookings_assign", "bookings_change", "providers_view", "providers_recommend", "kyc_view"],
 };
 
 export function staffCan(role: string | null | undefined, capability: StaffCapability): boolean {
@@ -251,12 +254,50 @@ export function dashboardSections(role: string | null | undefined): string[] {
   return sections;
 }
 
-/** review = approve or reject; kyc = read the application and documents; view = profile only. */
-export function providerAccess(role: string | null | undefined): "review" | "kyc" | "view" {
+export type ProviderAccess = "review" | "recommend" | "view";
+
+/** review = headquarters approves or rejects; recommend = reads the application and KYC and recommends to headquarters; view = profile only. */
+export function providerAccess(role: string | null | undefined): ProviderAccess {
   if (staffCan(role, "providers_review")) return "review";
-  if (staffCan(role, "kyc_view")) return "kyc";
+  if (staffCan(role, "providers_recommend")) return "recommend";
   return "view";
 }
+
+/** A City or State Manager's recommendation that headquarters has not decided on yet. */
+export interface OpenRecommendation {
+  provider_id: string;
+  recommendation: string;
+  note: string | null;
+  recommender_name: string | null;
+  recommender_role: string | null;
+  updated_at: string;
+}
+
+/** Why a recommendation cannot be sent, or null when it can. Recommending rejection needs a reason. */
+export function recommendationError(recommendation: string | null, note: string): string | null {
+  if (recommendation !== "approve" && recommendation !== "reject") return "Choose to recommend approval or rejection.";
+  if (recommendation === "reject" && note.trim().length < 3) return "Give a reason for recommending rejection.";
+  return null;
+}
+
+export const recommendationLabel = (recommendation: string): string =>
+  recommendation === "approve" ? "Recommended for approval" : "Recommended for rejection";
+
+/** Recommendations waiting for the headquarters decision, as far as this person may read them. */
+export const openRecommendationsQuery = (enabled: boolean) =>
+  queryOptions({
+    queryKey: ["staff", "open-recommendations"],
+    queryFn: async (): Promise<OpenRecommendation[]> => {
+      const { data, error } = await supabase
+        .from("provider_recommendations")
+        .select("provider_id, recommendation, note, recommender_name, recommender_role, updated_at")
+        .eq("status", "open");
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled,
+    staleTime: 30 * 1000,
+  });
 
 /** The places and categories a State/Zone or City Manager looks after. */
 export const myAreasQuery = (userId: string | undefined, enabled: boolean) =>

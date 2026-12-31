@@ -1132,6 +1132,60 @@ export type Database = {
           },
         ]
       }
+      provider_recommendations: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          provider_id: string
+          recommendation: string
+          recommended_by: string
+          recommender_name: string | null
+          recommender_role: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          provider_id: string
+          recommendation: string
+          recommended_by: string
+          recommender_name?: string | null
+          recommender_role?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          provider_id?: string
+          recommendation?: string
+          recommended_by?: string
+          recommender_name?: string | null
+          recommender_role?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_recommendations_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_service_areas: {
         Row: {
           area_name: string
@@ -2303,6 +2357,14 @@ export type Database = {
       staff_may_booking: {
         Args: { p_booking_id: string; p_cap: string }
         Returns: boolean
+      }
+      staff_recommend_provider: {
+        Args: {
+          p_note?: string
+          p_provider_id: string
+          p_recommendation: string
+        }
+        Returns: string
       }
       staff_remove_member: { Args: { p_user_id: string }; Returns: boolean }
       staff_save_member: {

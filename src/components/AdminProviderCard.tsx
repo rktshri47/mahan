@@ -23,6 +23,7 @@ import { ProviderServices } from './ProviderServices';
 import { ProviderDeepDiveModal } from './ProviderDeepDiveModal';
 import type { ProviderStats } from '@/lib/provider-stats';
 import { visibleEmail } from '@/lib/profile';
+import { recommendationLabel, staffRoleLabel, type OpenRecommendation, type ProviderAccess } from '@/lib/staff';
 
 interface Provider {
   id: string;
@@ -44,15 +45,18 @@ interface AdminProviderCardProps {
   provider: Provider;
   onUpdateStatus: (providerId: string, status: string) => void;
   stats: ProviderStats;
-  /** review = approve or reject; kyc = read the application and documents; view = profile only. */
-  access?: 'review' | 'kyc' | 'view';
+  /** review = approve or reject; recommend = read the application and recommend to headquarters; view = profile only. */
+  access?: ProviderAccess;
+  /** The city recommendation headquarters has not decided on yet. */
+  recommendation?: OpenRecommendation | null;
 }
 
 export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
   provider,
   onUpdateStatus,
   stats,
-  access = 'review'
+  access = 'review',
+  recommendation = null
 }) => {
   const [showDeepDive, setShowDeepDive] = useState(false);
   const getStatusConfig = (status: string) => {
@@ -115,6 +119,14 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {provider.status === 'pending' && access !== 'view' && (
+          <p className="text-sm rounded-md bg-muted px-3 py-2">
+            {recommendation
+              ? <><span className="font-medium">{recommendationLabel(recommendation.recommendation)}</span> · {recommendation.recommender_name ?? staffRoleLabel(recommendation.recommender_role)}</>
+              : <span className="text-muted-foreground">{access === 'review' ? 'No city recommendation yet' : 'Waiting for your recommendation'}</span>}
+          </p>
+        )}
+
         {/* Quick Summary */}
         <div className="grid grid-cols-2 gap-4">
           <div className="flex items-center gap-2">
@@ -168,7 +180,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
           
           {access !== 'view' && (
             <Button size="sm" variant="outline" className="w-full" onClick={() => onUpdateStatus(provider.id, provider.status)}>
-              {access === 'review' ? 'Review application & KYC' : 'View application & KYC'}
+              {access === 'review' ? 'Review application & KYC' : provider.status === 'pending' ? (recommendation ? 'Change recommendation' : 'Review & recommend') : 'View application & KYC'}
             </Button>
           )}
           {access === 'review' && <div className="flex gap-2">

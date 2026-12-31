@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboardSections, describeChanges, hasFullDashboard, isLargeAmount, needsArea, providerAccess, staffAreaError, staffCan } from "@/lib/staff";
+import { dashboardSections, describeChanges, hasFullDashboard, isLargeAmount, needsArea, providerAccess, staffAreaError, staffCan, recommendationError } from "@/lib/staff";
 
 const lucknow = { city_id: "8737c7ad-0821-43e6-ae9d-80500307b98d", state: null, category_id: null };
 const wholeState = { city_id: null, state: "Uttar Pradesh", category_id: null };
@@ -85,10 +85,19 @@ describe("limited dashboards", () => {
   it("a City Manager assigns jobs and reads KYC, but final provider approval stays with headquarters", () => {
     expect(staffCan("city_manager", "bookings_assign")).toBe(true);
     expect(staffCan("city_manager", "bookings_pricing")).toBe(false);
-    expect(providerAccess("city_manager")).toBe("kyc");
-    expect(providerAccess("state_manager")).toBe("kyc");
+    expect(providerAccess("city_manager")).toBe("recommend");
+    expect(providerAccess("state_manager")).toBe("recommend");
+    expect(staffCan("city_manager", "providers_review")).toBe(false);
+    expect(staffCan("operations_manager", "providers_recommend")).toBe(false);
     expect(providerAccess("operations_manager")).toBe("review");
     expect(dashboardSections("city_manager")).not.toContain("wallets");
+  });
+
+  it("recommending rejection needs a reason; recommending approval does not", () => {
+    expect(recommendationError("reject", "")).toBe("Give a reason for recommending rejection.");
+    expect(recommendationError("reject", "Fake address")).toBeNull();
+    expect(recommendationError("approve", "")).toBeNull();
+    expect(recommendationError(null, "note")).toBe("Choose to recommend approval or rejection.");
   });
 
   it("only Super Admin and Admin get settings, services and users", () => {

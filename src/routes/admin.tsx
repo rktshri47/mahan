@@ -58,7 +58,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { AdminRefunds } from '@/components/AdminRefunds';
 import { StaffOverview } from '@/components/StaffOverview';
 import { formatRupees } from '@/lib/wallet';
-import { areaLabel, dashboardSections, hasFullDashboard, myAreasQuery, needsArea, providerAccess, staffCan, staffRoleLabel, staffRoleQuery } from '@/lib/staff';
+import { areaLabel, dashboardSections, openRecommendationsQuery, hasFullDashboard, myAreasQuery, needsArea, providerAccess, staffCan, staffRoleLabel, staffRoleQuery } from '@/lib/staff';
 
 interface AdminStats {
   totalBookings: number;
@@ -135,6 +135,8 @@ const AdminDashboard = () => {
   const sections = dashboardSections(dashRole);
   const panelLabel = fullDashboard ? 'Admin Panel' : staffRoleLabel(dashRole);
   const access = providerAccess(dashRole);
+  const { data: openRecommendations = [] } = useQuery(openRecommendationsQuery(access !== 'view'));
+  const recommendationByProvider = new Map(openRecommendations.map(item => [item.provider_id, item]));
   const canAssign = staffCan(dashRole, 'bookings_assign');
   const canPrice = staffCan(dashRole, 'bookings_pricing');
   const canChange = staffCan(dashRole, 'bookings_change');
@@ -402,7 +404,10 @@ const AdminDashboard = () => {
     const contactEmail = provider.contact_email || '';
     const matchesSearch = businessName.toLowerCase().includes(providersSearchTerm.toLowerCase()) ||
                          contactEmail.toLowerCase().includes(providersSearchTerm.toLowerCase());
-    const matchesStatus = providersStatusFilter === 'all' || provider.status === providersStatusFilter;
+    const matchesStatus = providersStatusFilter === 'all'
+      || (providersStatusFilter === 'recommended'
+        ? provider.status === 'pending' && recommendationByProvider.has(provider.id)
+        : provider.status === providersStatusFilter);
     return matchesSearch && matchesStatus;
   });
 
@@ -531,6 +536,7 @@ const AdminDashboard = () => {
                       {activeTab === 'providers' && (
                         <>
                           <SelectItem value="pending">Pending</SelectItem>
+                          {access !== 'view' && <SelectItem value="recommended">City recommended</SelectItem>}
                           <SelectItem value="approved">Approved</SelectItem>
                           <SelectItem value="rejected">Rejected</SelectItem>
                           <SelectItem value="suspended">Suspended</SelectItem>
@@ -601,6 +607,7 @@ const AdminDashboard = () => {
                         onUpdateStatus={updateProviderStatus}
                         stats={computeProviderStats(bookings, provider.id)}
                         access={access}
+                        recommendation={recommendationByProvider.get(provider.id) ?? null}
                       />
                     ))}
                   </div>
@@ -895,7 +902,7 @@ const AdminDashboard = () => {
         </SidebarInset>
       </div>
 
-      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={fetchAdminData} readOnly={access !== 'review'} />}
+      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={() => { fetchAdminData(); queryClient.invalidateQueries({ queryKey: ['staff', 'open-recommendations'] }); }} mode={access === 'review' ? 'decide' : access === 'recommend' ? 'recommend' : 'read'} />}
 
       {/* Job Detail Modal */}
       <JobDetailModal
