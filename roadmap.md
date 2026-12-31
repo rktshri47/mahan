@@ -18,5 +18,7 @@
 - [ ] Category rule tests and a phone-size look at the new homepage — written, not run; waiting for the owner's permission.
 - [x] Staff & city plan, phase 1: bookings store City, State and PIN code (filled from the address/location, editable), Service Cities list in admin (Lucknow added), Google Maps connected for location lookup.
 - [ ] Phase 1 checks: city rule tests written, not run; booking flow and map not checked in the browser — waiting for the owner's permission (the map itself can only be checked in the owner's preview).
-- [ ] Staff & city plan, phase 2: staff roles (Super Admin, Admin, Ops, Finance, Support, State/Zone and City Manager), city-wise access, two-step provider approval (City review, HQ final), Activity Record, large-amount limit in Settings.
-- [ ] Staff & city plan, phase 3: City + Category managers, State/Zone managers, city-wise reports.
+- [x] Staff & city plan, phase 2a: staff list with roles and city/category areas (Super Admin only), Settings & Staff screen (wallet rules moved here, large-amount limit ₹5,000), Activity Record, admin access given only from Staff.
+- [ ] Phase 2a checks: staff rule tests written, not run; Settings screen not opened in the browser — waiting for the owner's permission.
+- [ ] Staff & city plan, phase 2b/3: limited dashboards for Ops, Finance, Support, State/Zone and City Managers with city-wise data access, two-step provider approval (City review, HQ final), Super Admin approval above the large-amount limit.
+- [ ] Staff & city plan, phase 4: City + Category managers, State/Zone managers, city-wise reports.

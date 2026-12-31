@@ -57,11 +57,9 @@ const formatDate = (value: string) =>
 export function AdminWallets() {
   const queryClient = useQueryClient();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [settingsForm, setSettingsForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "", demo: true });
   const [wallets, setWallets] = useState<WalletRow[]>([]);
   const [requests, setRequests] = useState<RechargeRequest[]>([]);
   const [loading, setLoading] = useState(true);
-  const [savingSettings, setSavingSettings] = useState(false);
   const [onlyLow, setOnlyLow] = useState(false);
 
   const [managed, setManaged] = useState<WalletRow | null>(null);
@@ -94,13 +92,6 @@ export function AdminWallets() {
 
     if (settingsRes.data) {
       setSettings(settingsRes.data);
-      setSettingsForm({
-        min_balance: String(settingsRes.data.min_balance),
-        default_commission: String(settingsRes.data.default_commission),
-        upi: settingsRes.data.recharge_upi_id ?? "",
-        payee: settingsRes.data.recharge_payee_name ?? "",
-        demo: settingsRes.data.demo_payments_enabled,
-      });
     }
     setWallets(
       (walletsRes.data ?? [])
@@ -130,33 +121,6 @@ export function AdminWallets() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const saveSettings = async () => {
-    const minBalance = Number(settingsForm.min_balance);
-    const defaultCommission = Number(settingsForm.default_commission);
-    if (!Number.isFinite(minBalance) || minBalance < 0 || !Number.isFinite(defaultCommission) || defaultCommission < 0) {
-      toast.error("Enter amounts of zero or more.");
-      return;
-    }
-    setSavingSettings(true);
-    const { error } = await supabase
-      .from("wallet_settings")
-      .update({
-        min_balance: minBalance,
-        default_commission: defaultCommission,
-        recharge_upi_id: settingsForm.upi.trim() || null,
-        recharge_payee_name: settingsForm.payee.trim() || null,
-        demo_payments_enabled: settingsForm.demo,
-      })
-      .eq("id", true);
-    setSavingSettings(false);
-    if (error) {
-      toast.error("Could not save the wallet settings.");
-      return;
-    }
-    toast.success("Wallet settings saved.");
-    await load();
-  };
 
   const openManage = async (wallet: WalletRow) => {
     setManaged(wallet);
@@ -343,49 +307,9 @@ export function AdminWallets() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Wallet settings</CardTitle>
-          <CardDescription>These apply to every provider unless a provider has their own minimum.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="ws-min">Minimum balance to accept jobs (₹)</Label>
-              <Input id="ws-min" type="number" min={0} value={settingsForm.min_balance}
-                onChange={(e) => setSettingsForm((f) => ({ ...f, min_balance: e.target.value }))} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ws-commission">Suggested commission per job (₹)</Label>
-              <Input id="ws-commission" type="number" min={0} value={settingsForm.default_commission}
-                onChange={(e) => setSettingsForm((f) => ({ ...f, default_commission: e.target.value }))} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ws-upi">UPI ID for recharge payments</Label>
-              <Input id="ws-upi" value={settingsForm.upi} placeholder="Shown to providers when they recharge"
-                onChange={(e) => setSettingsForm((f) => ({ ...f, upi: e.target.value }))} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ws-payee">Payee name</Label>
-              <Input id="ws-payee" value={settingsForm.payee}
-                onChange={(e) => setSettingsForm((f) => ({ ...f, payee: e.target.value }))} />
-            </div>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border p-3">
-            <div className="min-w-0">
-              <Label htmlFor="ws-demo">Demo online payments</Label>
-              <p className="text-sm text-muted-foreground">
-                Customers can pay online without real money, for testing. Turn this off before going live.
-              </p>
-            </div>
-            <Switch id="ws-demo" checked={settingsForm.demo}
-              onCheckedChange={(checked) => setSettingsForm((f) => ({ ...f, demo: checked }))} />
-          </div>
-          <Button onClick={saveSettings} disabled={savingSettings}>
-            {savingSettings ? "Saving..." : "Save settings"}
-          </Button>
-        </CardContent>
-      </Card>
+      <p className="text-sm text-muted-foreground">
+        Minimum balance, suggested commission, recharge UPI and demo payments are set by the Super Admin in Settings.
+      </p>
 
       <Dialog open={managed !== null} onOpenChange={(open) => { if (!open) setManaged(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">

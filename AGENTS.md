@@ -45,3 +45,6 @@ use the editor.
 - **KYC documents are separate from public provider profiles.** Store private file paths in owner/admin-only document rows and create short-lived signed links on authenticated clicks. Why: identity documents must never become publicly shareable profile fields.
 
 - **Customer-facing service lists come from `serviceCatalogueQuery` in `src/lib/service-categories.ts`.** Homepage and booking read categories and services through it; admin screens invalidate it after changes. Why: one place decides which categories and services customers may see.
+
+- **Staff roles live in `staff_members` (+ `staff_assignments` for areas), changed only through the Super Admin database functions.** The `admin` row in `user_roles` is written only by the staff trigger; app code never writes it. Why: one place decides who is staff, and an Admin cannot promote anyone.
+- **Staff actions are recorded by database triggers into `activity_log`** (`record_activity` / `write_activity`); app code never writes to it. Why: the record must be complete and tamper-proof whatever screen made the change.

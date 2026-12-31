@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          actor_role: string | null
+          amount: number | null
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          entity_label: string | null
+          entity_table: string
+          id: string
+          section: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: string | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_label?: string | null
+          entity_table: string
+          id?: string
+          section: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: string | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_label?: string | null
+          entity_table?: string
+          id?: string
+          section?: string
+        }
+        Relationships: []
+      }
       blog_categories: {
         Row: {
           created_at: string
@@ -871,6 +917,31 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_settings: {
+        Row: {
+          created_at: string
+          id: boolean
+          large_amount_limit: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          large_amount_limit?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          large_amount_limit?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1467,6 +1538,87 @@ export type Database = {
           },
         ]
       }
+      staff_assignments: {
+        Row: {
+          category_id: string | null
+          city_id: string | null
+          created_at: string
+          id: string
+          state: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          state?: string | null
+          user_id: string
+        }
+        Update: {
+          category_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          state?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_assignments_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_assignments_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "service_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      staff_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          is_active: boolean
+          notes: string | null
+          staff_role: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          is_active?: boolean
+          notes?: string | null
+          staff_role: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          is_active?: boolean
+          notes?: string | null
+          staff_role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sub_services: {
         Row: {
           created_at: string
@@ -2022,6 +2174,7 @@ export type Database = {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
       }
+      current_staff_role: { Args: Record<PropertyKey, never>; Returns: string }
       customer_cancel_booking: {
         Args: { p_booking_id: string; p_reason: string; p_to_credit: boolean }
         Returns: Json
@@ -2071,6 +2224,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_user_pro_member: { Args: { _user_id: string }; Returns: boolean }
       provider_assignment_reason: {
         Args: { p_booking_id: string; p_provider_id: string }
@@ -2110,6 +2264,42 @@ export type Database = {
         Args: { p_provider_id: string; p_service_ids: string[] }
         Returns: boolean
       }
+      set_large_amount_limit: { Args: { p_amount: number }; Returns: boolean }
+      staff_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assignments: Json
+          created_at: string
+          email: string
+          full_name: string
+          is_active: boolean
+          notes: string
+          phone: string
+          staff_role: string
+          user_id: string
+        }[]
+      }
+      staff_find_users: {
+        Args: { p_search: string }
+        Returns: {
+          email: string
+          full_name: string
+          phone: string
+          staff_role: string
+          user_id: string
+        }[]
+      }
+      staff_remove_member: { Args: { p_user_id: string }; Returns: boolean }
+      staff_save_member: {
+        Args: {
+          p_active: boolean
+          p_assignments: Json
+          p_notes: string
+          p_role: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       submit_provider_application: {
         Args: { p_profile: Json; p_services: string[]; p_terms: boolean }
         Returns: string
@@ -2129,6 +2319,18 @@ export type Database = {
           p_reference: string
         }
         Returns: string
+      }
+      write_activity: {
+        Args: {
+          p_action: string
+          p_amount: number
+          p_details: Json
+          p_entity_id: string
+          p_label: string
+          p_section: string
+          p_table: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

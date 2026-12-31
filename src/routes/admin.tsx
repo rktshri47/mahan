@@ -46,6 +46,7 @@ import BlogManagement from '@/components/BlogManagement';
 import ServicesManagement from '@/components/ServicesManagement';
 import { ServiceChargesManagement } from '@/components/ServiceChargesManagement';
 import { AdminWallets } from '@/components/AdminWallets';
+import { AdminSettings } from '@/components/AdminSettings';
 import { BookingCommissionControl } from '@/components/BookingCommissionControl';
 import { AdminCancelBooking } from '@/components/AdminCancelBooking';
 import { isPaidOnline } from '@/lib/wallet';
@@ -288,13 +289,15 @@ const AdminDashboard = () => {
     }
   };
 
-  const updateUserRole = async (userId: string, newRole: 'customer' | 'provider' | 'admin') => {
+  const updateUserRole = async (userId: string, newRole: 'customer' | 'provider') => {
     try {
       // First, remove existing roles for this user
-      await supabase
+      const { error: removeError } = await supabase
         .from('user_roles')
         .delete()
         .eq('user_id', userId);
+      // Admin access is changed only from Settings > Staff; the database refuses it here.
+      if (removeError) throw removeError;
 
       // Then add the new role
       const { error } = await supabase
@@ -310,7 +313,7 @@ const AdminDashboard = () => {
       fetchAdminData();
     } catch (error) {
       console.error('Error updating user role:', error);
-      toast.error('Failed to update user role');
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Failed to update user role');
     }
   };
 
@@ -459,7 +462,7 @@ const AdminDashboard = () => {
                     Back to Website
                   </Link>
                 </Button>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')}>
                   <Settings className="h-4 w-4 mr-2" />
                   Settings
                 </Button>
@@ -740,16 +743,6 @@ const AdminDashboard = () => {
                               </TableCell>
                               <TableCell>
                                 <div className="flex gap-2">
-                                  {!user.roles.some(r => r.role === 'admin') && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => updateUserRole(user.id, 'admin')}
-                                    >
-                                      <Crown className="w-4 h-4 mr-1" />
-                                      Make Admin
-                                    </Button>
-                                  )}
                                   {!user.roles.some(r => r.role === 'provider') && (
                                     <Button
                                       size="sm"
@@ -804,6 +797,10 @@ const AdminDashboard = () => {
               )}
 
               {/* Wallets & Credits Section */}
+              {activeTab === 'settings' && (
+                <AdminSettings />
+              )}
+
               {activeTab === 'wallets' && (
                 <AdminWallets />
               )}

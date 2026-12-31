@@ -8,7 +8,8 @@ import {
   TrendingUp, 
   Bell,
   IndianRupee,
-  Wallet
+  Wallet,
+  ShieldCheck
 } from 'lucide-react';
 import { useLocation, useNavigate } from '@/lib/router-compat';
 import mangalHandsLogo from '@/assets/mangal-hands-logo.png.asset.json';
@@ -42,6 +43,7 @@ const navigationItems = [
   { id: 'blog', label: 'Blog', icon: FileText },
   { id: 'analytics', label: 'Analytics', icon: TrendingUp },
   { id: 'notifications', label: 'Alerts', icon: Bell },
+  { id: 'settings', label: 'Settings & Staff', icon: ShieldCheck },
 ];
 
 export function AdminSidebar({ activeSection, onSectionChange, notificationCount = 0 }: AdminSidebarProps) {
