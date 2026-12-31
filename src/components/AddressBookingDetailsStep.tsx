@@ -31,7 +31,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AddressSelector from "./AddressSelector";
 import { useQuery } from "@tanstack/react-query";
-import { Input as TextInput } from "@/components/ui/input";
 import { PIN_CODE_PATTERN, activeCitiesQuery, findServiceCity, type AddressDetails } from "@/lib/service-cities";
 import { AddressManager } from "./AddressManager";
 import { TimeSlotPicker } from "./booking/TimeSlotPicker";
@@ -304,7 +303,7 @@ const AddressBookingDetailsStep = ({
                         <FormItem>
                           <FormLabel className="font-body">City</FormLabel>
                           <FormControl>
-                            <TextInput placeholder="e.g. Lucknow" autoComplete="address-level2" maxLength={80} {...field} />
+                            <Input placeholder="e.g. Lucknow" autoComplete="address-level2" maxLength={80} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -317,7 +316,7 @@ const AddressBookingDetailsStep = ({
                         <FormItem>
                           <FormLabel className="font-body">State</FormLabel>
                           <FormControl>
-                            <TextInput placeholder="e.g. Uttar Pradesh" autoComplete="address-level1" maxLength={80} {...field} />
+                            <Input placeholder="e.g. Uttar Pradesh" autoComplete="address-level1" maxLength={80} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -330,7 +329,7 @@ const AddressBookingDetailsStep = ({
                         <FormItem className="col-span-2 sm:col-span-1">
                           <FormLabel className="font-body">PIN code</FormLabel>
                           <FormControl>
-                            <TextInput placeholder="6 digits" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...field} />
+                            <Input placeholder="6 digits" inputMode="numeric" autoComplete="postal-code" maxLength={6} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

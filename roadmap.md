@@ -16,3 +16,7 @@
 - [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
 - [x] Service categories (5 groups, admin on/off and order), three new services added switched off, mobile-first homepage with category cards, how it works, booking card and phone WhatsApp/Call bar.
 - [ ] Category rule tests and a phone-size look at the new homepage — written, not run; waiting for the owner's permission.
+- [x] Staff & city plan, phase 1: bookings store City, State and PIN code (filled from the address/location, editable), Service Cities list in admin (Lucknow added), Google Maps connected for location lookup.
+- [ ] Phase 1 checks: city rule tests written, not run; booking flow and map not checked in the browser — waiting for the owner's permission (the map itself can only be checked in the owner's preview).
+- [ ] Staff & city plan, phase 2: staff roles (Super Admin, Admin, Ops, Finance, Support, State/Zone and City Manager), city-wise access, two-step provider approval (City review, HQ final), Activity Record, large-amount limit in Settings.
+- [ ] Staff & city plan, phase 3: City + Category managers, State/Zone managers, city-wise reports.
