@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { LocationInput } from './LocationInput';
 import { PhotoUpload } from './PhotoUpload';
+import { visibleEmail } from '@/lib/profile';
 
 interface ProviderProfile {
   id: string;
@@ -54,7 +55,7 @@ export function ProviderProfileManagement({
   const [isLoading, setIsLoading] = useState(false);
   const [editData, setEditData] = useState({
     business_name: profile.business_name,
-    contact_email: profile.contact_email,
+    contact_email: visibleEmail(profile.contact_email) ?? '',
     contact_phone: profile.contact_phone,
     description: profile.description || '',
     experience_years: profile.experience_years,
@@ -83,7 +84,7 @@ export function ProviderProfileManagement({
   const handleCancel = () => {
     setEditData({
       business_name: profile.business_name,
-      contact_email: profile.contact_email,
+      contact_email: visibleEmail(profile.contact_email) ?? '',
       contact_phone: profile.contact_phone,
       description: profile.description || '',
       experience_years: profile.experience_years,
@@ -240,7 +241,7 @@ export function ProviderProfileManagement({
                 ) : (
                   <div className="flex items-center gap-2 p-2 bg-muted/30 rounded-md">
                     <Mail className="w-4 h-4 text-muted-foreground" />
-                    <span className="font-medium">{profile.contact_email}</span>
+                    <span className="font-medium">{visibleEmail(profile.contact_email) ?? 'Add your contact email'}</span>
                   </div>
                 )}
               </div>
@@ -390,29 +391,6 @@ export function ProviderProfileManagement({
         </Card>
       </div>
 
-      {/* Profile Status Information */}
-      {profile.status !== 'approved' && (
-        <Card className="border-accent/20 bg-accent/5">
-          <CardContent className="pt-6">
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-accent rounded-full mt-2"></div>
-              <div>
-                <h4 className="font-medium text-accent mb-1">Profile Status: {profile.status}</h4>
-                {profile.status === 'pending' && (
-                  <p className="text-sm text-muted-foreground">
-                    Your profile is under review. You'll be notified once it's approved and you can start accepting bookings.
-                  </p>
-                )}
-                {profile.status === 'rejected' && (
-                  <p className="text-sm text-muted-foreground">
-                    Your profile needs updates before approval. Please review your information and contact support if needed.
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

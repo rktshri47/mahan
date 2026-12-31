@@ -34,7 +34,20 @@ use the editor.
 - **Migrated from a React Router project.** Components keep react-router call conventions through `src/lib/router-compat.tsx`; import routing helpers from there in migrated code instead of rewriting call sites. Why: one shim keeps ~30 files working and type-checked.
 - **Pages live in `src/routes/*` with their guards.** `ProtectedRoute` / `RoleBasedRoute` wrap the page inside the route's `component`. Why: mirrors the original access rules per page.
 - **No edge functions.** Google Maps, MSG91 SMS and phone login run as server functions in `src/lib/*.functions.ts` with helpers in `*.server.ts`. Why: this stack deploys server logic with the app.
+- **Google Maps server calls go through the connector gateway and need a signed-in user** (`geo.server.ts` + `requireSupabaseAuth` in `geo.functions.ts`); the browser only loads the map with the connector's browser key. Why: lookups are billed per call and the gateway key is not a Google key.
+- **A booking's city link is set by the database** (`set_booking_city` matches `bookings.city` to `service_cities`); app code writes only city, state and postal_code. Why: later city-wise staff access relies on a link customers cannot change.
 - **Phone login codes are checked only on the server** (`phone_verifications` has no client access); the browser gets a one-time session token after the code is confirmed. Why: the original kept a guessable password in browser code.
+- **MSG91 calls use the linked connector gateway; OTP uses its OTP template API and booking texts require an approved SMS template.** Never log provider response bodies or OTP request URLs. Why: gateway credentials are not provider keys, and responses/URLs can contain private codes.
 - **Roles come from `user_roles` via `has_role` / `get_current_user_role`.** Catalogue, blog and billing writes are admin-only in the database. Why: the browser cannot be trusted with role checks.
 - **Database rows are nullable where the schema is.** Local interfaces that hold query results use `| null` and handle it at the point of use. Why: strict TypeScript, no casts or `@ts-nocheck`.
 - **Provider photos sit in a private bucket** and are shown through long-lived signed links created at upload. Why: public buckets are not allowed in this workspace.
+- **Wallet balances move only through database functions** (`wallet_post_entry` and the admin/provider functions that call it), each writing a `wallet_ledger` row; app code never updates `provider_wallets` or booking commission fields directly. Why: every balance change must be auditable and tamper-proof.
+
+- **KYC documents are separate from public provider profiles.** Store private file paths in owner/admin-only document rows and create short-lived signed links on authenticated clicks. Why: identity documents must never become publicly shareable profile fields.
+
+- **Customer-facing service lists come from `serviceCatalogueQuery` in `src/lib/service-categories.ts`.** Homepage and booking read categories and services through it; admin screens invalidate it after changes. Why: one place decides which categories and services customers may see.
+
+- **Staff roles live in `staff_members` (+ `staff_assignments` for areas), changed only through the Super Admin database functions.** The `admin` row in `user_roles` is written only by the staff trigger; app code never writes it. Why: one place decides who is staff, and an Admin cannot promote anyone.
+- **Staff actions are recorded by database triggers into `activity_log`** (`record_activity` / `write_activity`); app code never writes to it. Why: the record must be complete and tamper-proof whatever screen made the change.
+- **Staff permissions are decided in the database by `staff_can` (role) and `staff_area_match` (city/state/category)**, used by the staff read policies and by every `admin_*` action; `staffCan` / `dashboardSections` in `src/lib/staff.ts` only mirror them to hide what would be refused. Change both together. Why: a hidden button is not a permission.
+

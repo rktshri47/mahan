@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { ProviderServices } from './ProviderServices';
 import { ProviderDeepDiveModal } from './ProviderDeepDiveModal';
+import type { ProviderStats } from '@/lib/provider-stats';
+import { visibleEmail } from '@/lib/profile';
+import { recommendationLabel, staffRoleLabel, type OpenRecommendation, type ProviderAccess } from '@/lib/staff';
 
 interface Provider {
   id: string;
@@ -41,15 +44,19 @@ interface Provider {
 interface AdminProviderCardProps {
   provider: Provider;
   onUpdateStatus: (providerId: string, status: string) => void;
-  totalBookings?: number;
-  totalEarnings?: number;
+  stats: ProviderStats;
+  /** review = approve or reject; recommend = read the application and recommend to headquarters; view = profile only. */
+  access?: ProviderAccess;
+  /** The city recommendation headquarters has not decided on yet. */
+  recommendation?: OpenRecommendation | null;
 }
 
 export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
   provider,
   onUpdateStatus,
-  totalBookings = 0,
-  totalEarnings = 0
+  stats,
+  access = 'review',
+  recommendation = null
 }) => {
   const [showDeepDive, setShowDeepDive] = useState(false);
   const getStatusConfig = (status: string) => {
@@ -112,6 +119,14 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {provider.status === 'pending' && access !== 'view' && (
+          <p className="text-sm rounded-md bg-muted px-3 py-2">
+            {recommendation
+              ? <><span className="font-medium">{recommendationLabel(recommendation.recommendation)}</span> · {recommendation.recommender_name ?? staffRoleLabel(recommendation.recommender_role)}</>
+              : <span className="text-muted-foreground">{access === 'review' ? 'No city recommendation yet' : 'Waiting for your recommendation'}</span>}
+          </p>
+        )}
+
         {/* Quick Summary */}
         <div className="grid grid-cols-2 gap-4">
           <div className="flex items-center gap-2">
@@ -124,7 +139,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-muted-foreground" />
             <div>
-              <span className="text-sm font-medium">{totalBookings}</span>
+              <span className="text-sm font-medium">{stats.completedJobs}</span>
               <p className="text-xs text-muted-foreground">Jobs completed</p>
             </div>
           </div>
@@ -136,7 +151,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Mail className="h-3 w-3" />
-            <span className="truncate">{provider.contact_email}</span>
+            <span className="truncate">{visibleEmail(provider.contact_email) ?? 'Contact email needed'}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Phone className="h-3 w-3" />
@@ -163,7 +178,12 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
             View Complete Profile
           </Button>
           
-          <div className="flex gap-2">
+          {access !== 'view' && (
+            <Button size="sm" variant="outline" className="w-full" onClick={() => onUpdateStatus(provider.id, provider.status)}>
+              {access === 'review' ? 'Review application & KYC' : provider.status === 'pending' ? (recommendation ? 'Change recommendation' : 'Review & recommend') : 'View application & KYC'}
+            </Button>
+          )}
+          {access === 'review' && <div className="flex gap-2">
             {provider.status === 'pending' && (
               <>
                 <Button
@@ -208,7 +228,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
                 Review Again
               </Button>
             )}
-          </div>
+          </div>}
         </div>
       </CardContent>
 
@@ -218,8 +238,8 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
         isOpen={showDeepDive}
         onClose={() => setShowDeepDive(false)}
         onUpdateStatus={onUpdateStatus}
-        totalBookings={totalBookings}
-        totalEarnings={totalEarnings}
+        stats={stats}
+        canReview={access === 'review'}
       />
     </Card>
   );

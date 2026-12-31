@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import RoleBasedRoute from "@/components/RoleBasedRoute";
+import StaffRoute from "@/components/StaffRoute";
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,20 +27,38 @@ import {
   BarChart3,
   Search,
   Filter,
-  FileText
+  FileText,
+  LogOut,
+  Home
 } from 'lucide-react';
+import { Link } from '@/lib/router-compat';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { AdminStatsCards } from '@/components/AdminStatsCards';
 import { AdminBookingCard } from '@/components/AdminBookingCard';
 import { AdminProviderCard } from '@/components/AdminProviderCard';
+import { computeProviderStats } from '@/lib/provider-stats';
 import { AdminAnalytics } from '@/components/AdminAnalytics';
 import { AdminNotifications } from '@/components/AdminNotifications';
 import { JobDetailModal } from '@/components/JobDetailModal';
 import BlogManagement from '@/components/BlogManagement';
 import ServicesManagement from '@/components/ServicesManagement';
 import { ServiceChargesManagement } from '@/components/ServiceChargesManagement';
+import { AdminWallets } from '@/components/AdminWallets';
+import { AdminSettings } from '@/components/AdminSettings';
+import { BookingCommissionControl } from '@/components/BookingCommissionControl';
+import { AdminCancelBooking } from '@/components/AdminCancelBooking';
+import { isPaidOnline } from '@/lib/wallet';
+import { acceptBlockReason } from '@/lib/wallet';
+import { AdminProviderReview } from '@/components/AdminProviderReview';
+import { ProviderAssignmentControl } from '@/components/ProviderAssignmentControl';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useUserRole } from '@/hooks/useUserRole';
+import { AdminRefunds } from '@/components/AdminRefunds';
+import { StaffOverview } from '@/components/StaffOverview';
+import { formatRupees } from '@/lib/wallet';
+import { areaLabel, dashboardSections, openRecommendationsQuery, hasFullDashboard, myAreasQuery, needsArea, providerAccess, staffCan, staffRoleLabel, staffRoleQuery } from '@/lib/staff';
 
 interface AdminStats {
   totalBookings: number;
@@ -77,15 +95,23 @@ interface Booking {
   booking_date: string;
   booking_time: string;
   address: string;
+  city?: string | null;
+  postal_code?: string | null;
+  city_id?: string | null;
   status: string;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
   total_amount?: number | null;
   payment_method?: string | null;
+  payment_status?: string | null;
   special_requirements?: string | null;
   provider_id?: string | null;
   assigned_at?: string | null;
   assigned_by?: string | null;
   customer_rating?: number | null;
   customer_review?: string | null;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface User {
@@ -100,7 +126,24 @@ interface User {
 }
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const { isAdmin } = useUserRole();
+  const { data: staffRole } = useQuery(staffRoleQuery(user?.id));
+  // The database enforces every limit below; this only decides what the screen offers.
+  const dashRole = staffRole ?? (isAdmin ? 'admin' : null);
+  const fullDashboard = hasFullDashboard(dashRole);
+  const sections = dashboardSections(dashRole);
+  const panelLabel = fullDashboard ? 'Admin Panel' : staffRoleLabel(dashRole);
+  const access = providerAccess(dashRole);
+  const { data: openRecommendations = [] } = useQuery(openRecommendationsQuery(access !== 'view'));
+  const recommendationByProvider = new Map(openRecommendations.map(item => [item.provider_id, item]));
+  const canAssign = staffCan(dashRole, 'bookings_assign');
+  const canPrice = staffCan(dashRole, 'bookings_pricing');
+  const canChange = staffCan(dashRole, 'bookings_change');
+  const { data: myAreas = [] } = useQuery(myAreasQuery(user?.id, needsArea(dashRole)));
+  const scopeLine = needsArea(dashRole)
+    ? (myAreas.length > 0 ? myAreas.map(areaLabel).join(', ') : 'No city assigned yet')
+    : 'All cities';
   const [stats, setStats] = useState<AdminStats>({
     totalBookings: 0,
     totalProviders: 0,
@@ -109,11 +152,15 @@ const AdminDashboard = () => {
     activeBookings: 0,
     completedBookings: 0,
   });
+  const queryClient = useQueryClient();
+  const [providerReview, setProviderReview] = useState<{ providerId: string; status: string } | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [approvedProviders, setApprovedProviders] = useState<Provider[]>([]);
+  const [blockedProviderIds, setBlockedProviderIds] = useState<Set<string>>(new Set());
+  const [defaultCommission, setDefaultCommission] = useState(0);
   // Separate filter states for each tab
   const [providersSearchTerm, setProvidersSearchTerm] = useState('');
   const [providersStatusFilter, setProvidersStatusFilter] = useState<string>('all');
@@ -151,6 +198,7 @@ const AdminDashboard = () => {
   }, [user]);
 
   const fetchAdminData = async () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-assignment-options'] });
     try {
       // Fetch bookings
       const { data: bookingsData } = await supabase
@@ -180,6 +228,19 @@ const AdminDashboard = () => {
       const { data: allRolesData } = await supabase
         .from('user_roles')
         .select('user_id, role, created_at');
+
+      // Wallets: which providers cannot accept new jobs right now
+      const [{ data: walletRows }, { data: walletSettings }] = await Promise.all([
+        supabase.from('provider_wallets').select('provider_id, balance, min_balance_override, status'),
+        supabase.from('wallet_settings').select('min_balance, default_commission').maybeSingle(),
+      ]);
+      const walletByProvider = new Map((walletRows || []).map(w => [w.provider_id, w]));
+      setBlockedProviderIds(new Set(
+        (providersData || [])
+          .filter(p => acceptBlockReason(walletByProvider.get(p.id) ?? null, walletSettings) !== null)
+          .map(p => p.id)
+      ));
+      setDefaultCommission(walletSettings?.default_commission ?? 0);
 
       setBookings(bookingsData || []);
       setProviders(providersData || []);
@@ -235,59 +296,30 @@ const AdminDashboard = () => {
   };
 
   const updateProviderStatus = async (providerId: string, newStatus: string) => {
-    try {
-      const updates: any = { 
-        status: newStatus,
-        approved_by: user?.id,
-      };
-      
-      if (newStatus === 'approved') {
-        updates.approved_date = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from('service_providers')
-        .update(updates)
-        .eq('id', providerId);
-
-      if (error) throw error;
-
-      // Refresh data
-      fetchAdminData();
-    } catch (error) {
-      console.error('Error updating provider status:', error);
-    }
+    setProviderReview({ providerId, status: newStatus });
   };
 
   const assignProviderToBooking = async (bookingId: string, providerId: string) => {
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({
-          provider_id: providerId,
-          assigned_at: new Date().toISOString(),
-          assigned_by: user?.id ?? null,
-          status: 'assigned'
-        })
-        .eq('id', bookingId);
-
+      const { error } = await supabase.rpc('admin_assign_provider', { p_booking_id: bookingId, p_provider_id: providerId });
       if (error) throw error;
-
       toast.success('Provider assigned successfully');
       fetchAdminData();
     } catch (error) {
-      console.error('Error assigning provider:', error);
-      toast.error('Failed to assign provider');
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Failed to assign provider');
+      throw error;
     }
   };
 
-  const updateUserRole = async (userId: string, newRole: 'customer' | 'provider' | 'admin') => {
+  const updateUserRole = async (userId: string, newRole: 'customer' | 'provider') => {
     try {
       // First, remove existing roles for this user
-      await supabase
+      const { error: removeError } = await supabase
         .from('user_roles')
         .delete()
         .eq('user_id', userId);
+      // Admin access is changed only from Settings > Staff; the database refuses it here.
+      if (removeError) throw removeError;
 
       // Then add the new role
       const { error } = await supabase
@@ -303,8 +335,13 @@ const AdminDashboard = () => {
       fetchAdminData();
     } catch (error) {
       console.error('Error updating user role:', error);
-      toast.error('Failed to update user role');
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Failed to update user role');
     }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success('Signed out successfully');
   };
 
   const handleNotificationMarkAsRead = (notificationId: string) => {
@@ -346,6 +383,8 @@ const AdminDashboard = () => {
             activeSection={activeTab} 
             onSectionChange={setActiveTab}
             notificationCount={3}
+            sections={sections}
+            panelLabel={panelLabel}
           />
           <SidebarInset className="flex-1">
             <div className="container mx-auto px-4 py-8">
@@ -365,7 +404,10 @@ const AdminDashboard = () => {
     const contactEmail = provider.contact_email || '';
     const matchesSearch = businessName.toLowerCase().includes(providersSearchTerm.toLowerCase()) ||
                          contactEmail.toLowerCase().includes(providersSearchTerm.toLowerCase());
-    const matchesStatus = providersStatusFilter === 'all' || provider.status === providersStatusFilter;
+    const matchesStatus = providersStatusFilter === 'all'
+      || (providersStatusFilter === 'recommended'
+        ? provider.status === 'pending' && recommendationByProvider.has(provider.id)
+        : provider.status === providersStatusFilter);
     return matchesSearch && matchesStatus;
   });
 
@@ -375,7 +417,8 @@ const AdminDashboard = () => {
     const serviceType = booking.service_type || '';
     const matchesSearch = bookingRef.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
                          customerName.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
-                         serviceType.toLowerCase().includes(bookingsSearchTerm.toLowerCase());
+                         serviceType.toLowerCase().includes(bookingsSearchTerm.toLowerCase()) ||
+                         (booking.city ?? '').toLowerCase().includes(bookingsSearchTerm.toLowerCase());
     const matchesStatus = bookingsStatusFilter === 'all' || booking.status === bookingsStatusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -428,25 +471,42 @@ const AdminDashboard = () => {
           activeSection={activeTab} 
           onSectionChange={setActiveTab}
           notificationCount={3}
+          sections={sections}
+          panelLabel={panelLabel}
         />
         
         <SidebarInset className="flex-1 flex flex-col">
           <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4">
             <SidebarTrigger />
             <div className="flex-1 flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold bg-hero-gradient bg-clip-text text-transparent">
-                  Admin Dashboard
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold bg-hero-gradient bg-clip-text text-transparent truncate">
+                  {fullDashboard ? 'Admin Dashboard' : `${staffRoleLabel(dashRole)} Dashboard`}
                 </h1>
+                {!fullDashboard && <p className="text-xs text-muted-foreground truncate">{scopeLine}</p>}
               </div>
               <div className="flex items-center gap-3">
-                <Button variant="outline" size="sm">
-                  <Settings className="h-4 w-4 mr-2" />
-                  Settings
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/">
+                    <Home className="h-4 w-4" />
+                    Back to Website
+                  </Link>
                 </Button>
-                <Button size="sm">
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  Export Report
+                {fullDashboard && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')}>
+                      <Settings className="h-4 w-4 mr-2" />
+                      Settings
+                    </Button>
+                    <Button size="sm">
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      Export Report
+                    </Button>
+                  </>
+                )}
+                <Button variant="outline" size="sm" onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
                 </Button>
               </div>
             </div>
@@ -476,6 +536,7 @@ const AdminDashboard = () => {
                       {activeTab === 'providers' && (
                         <>
                           <SelectItem value="pending">Pending</SelectItem>
+                          {access !== 'view' && <SelectItem value="recommended">City recommended</SelectItem>}
                           <SelectItem value="approved">Approved</SelectItem>
                           <SelectItem value="rejected">Rejected</SelectItem>
                           <SelectItem value="suspended">Suspended</SelectItem>
@@ -497,7 +558,7 @@ const AdminDashboard = () => {
               )}
 
               {/* Overview Section */}
-              {activeTab === 'overview' && (
+              {activeTab === 'overview' && fullDashboard && (
                 <div className="space-y-6">
                   {/* Stats Cards - Overview Only */}
                   <AdminStatsCards stats={stats} />
@@ -505,6 +566,22 @@ const AdminDashboard = () => {
                   {/* Analytics Charts */}
                   <AdminAnalytics />
                 </div>
+              )}
+
+              {activeTab === 'overview' && !fullDashboard && (
+                <StaffOverview
+                  scope={`${staffRoleLabel(dashRole)} · ${scopeLine}`}
+                  items={[
+                    { label: 'Active bookings', value: stats.activeBookings },
+                    { label: 'Completed jobs', value: stats.completedBookings },
+                    { label: 'Providers', value: stats.totalProviders },
+                    { label: 'Providers awaiting approval', value: stats.pendingProviders },
+                  ]}
+                />
+              )}
+
+              {activeTab === 'reschedules' && sections.includes('reschedules') && (
+                <AdminRefunds only="reschedules" />
               )}
 
               {/* Providers Section */}
@@ -528,8 +605,9 @@ const AdminDashboard = () => {
                         key={provider.id}
                         provider={provider}
                         onUpdateStatus={updateProviderStatus}
-                        totalBookings={Math.floor(Math.random() * 50) + 1}
-                        totalEarnings={Math.floor(Math.random() * 100000) + 10000}
+                        stats={computeProviderStats(bookings, provider.id)}
+                        access={access}
+                        recommendation={recommendationByProvider.get(provider.id) ?? null}
                       />
                     ))}
                   </div>
@@ -571,6 +649,7 @@ const AdminDashboard = () => {
                               <TableHead>Date</TableHead>
                               <TableHead>Status</TableHead>
                               <TableHead>Provider</TableHead>
+                              <TableHead>Commission</TableHead>
                               <TableHead>Actions</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -582,7 +661,15 @@ const AdminDashboard = () => {
                                   <TableCell className="font-medium">
                                     {booking.booking_reference}
                                   </TableCell>
-                                  <TableCell>{booking.customer_name}</TableCell>
+                                  <TableCell>
+                                    <div>{booking.customer_name}</div>
+                                    {booking.city && (
+                                      <div className="text-xs text-muted-foreground">
+                                        {[booking.city, booking.postal_code].filter(Boolean).join(' • ')}
+                                        {!booking.city_id && ' • outside your cities'}
+                                      </div>
+                                    )}
+                                  </TableCell>
                                   <TableCell>{booking.service_type}</TableCell>
                                   <TableCell>{booking.booking_date}</TableCell>
                                   <TableCell>
@@ -603,44 +690,39 @@ const AdminDashboard = () => {
                                     )}
                                   </TableCell>
                                   <TableCell>
-                                    {!booking.provider_id && booking.status === 'submitted' && approvedProviders.length > 0 ? (
-                                      <Select onValueChange={(providerId) => assignProviderToBooking(booking.id, providerId)}>
-                                        <SelectTrigger className="w-[180px]">
-                                          <SelectValue placeholder="Assign Provider" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {approvedProviders.map((provider) => (
-                                            <SelectItem key={provider.id} value={provider.id}>
-                                              <div className="flex items-center space-x-2">
-                                                <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}</span>
-                                              </div>
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    ) : booking.provider_id && ['submitted', 'assigned'].includes(booking.status) ? (
-                                      <Select onValueChange={(providerId) => assignProviderToBooking(booking.id, providerId)}>
-                                        <SelectTrigger className="w-[180px]">
-                                          <SelectValue placeholder="Reassign Provider" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {approvedProviders.map((provider) => (
-                                            <SelectItem key={provider.id} value={provider.id}>
-                                              <div className="flex items-center space-x-2">
-                                                <UserPlus className="w-4 h-4" />
-                                                <span>{provider.business_name}</span>
-                                              </div>
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
+                                    {booking.status === 'cancelled' ? (
+                                      <span className="text-sm text-muted-foreground">—</span>
+                                    ) : !canPrice ? (
+                                      <span className="text-sm text-muted-foreground">
+                                        {booking.commission_amount != null ? formatRupees(booking.commission_amount) : 'Not set'}
+                                      </span>
+                                    ) : (
+                                      <BookingCommissionControl
+                                        bookingId={booking.id}
+                                        bookingReference={booking.booking_reference}
+                                        commissionAmount={booking.commission_amount ?? null}
+                                        commissionStatus={booking.commission_status ?? 'pending'}
+                                        jobAmount={booking.total_amount ?? null}
+                                        advanceAmount={booking.advance_amount ?? null}
+                                        amountEditable={booking.status !== 'completed' && !booking.advance_paid_at && !isPaidOnline(booking.payment_method, booking.payment_status)}
+                                        defaultCommission={defaultCommission}
+                                        onSaved={fetchAdminData}
+                                      />
+                                    )}
+                                  </TableCell>
+                                  <TableCell>
+                                    {canAssign && ['submitted', 'assigned'].includes(booking.status) ? (
+                                      <ProviderAssignmentControl bookingId={booking.id} reassignment={!!booking.provider_id} onAssign={async (id, providerId) => { try { await assignProviderToBooking(id, providerId); } catch { /* toast shown by assignment handler */ } }} />
                                     ) : (
                                       <span className="text-sm text-muted-foreground">
                                         {booking.status === 'completed' ? 'Completed' : 
                                          booking.status === 'in_progress' ? 'In Progress' :
+                                         !canAssign ? 'View only' :
                                          approvedProviders.length === 0 ? 'No providers available' : 'N/A'}
                                       </span>
+                                    )}
+                                    {canChange && !['completed', 'cancelled'].includes(booking.status) && (
+                                      <AdminCancelBooking bookingId={booking.id} bookingReference={booking.booking_reference} onCancelled={fetchAdminData} />
                                     )}
                                   </TableCell>
                                 </TableRow>
@@ -719,16 +801,6 @@ const AdminDashboard = () => {
                               </TableCell>
                               <TableCell>
                                 <div className="flex gap-2">
-                                  {!user.roles.some(r => r.role === 'admin') && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => updateUserRole(user.id, 'admin')}
-                                    >
-                                      <Crown className="w-4 h-4 mr-1" />
-                                      Make Admin
-                                    </Button>
-                                  )}
                                   {!user.roles.some(r => r.role === 'provider') && (
                                     <Button
                                       size="sm"
@@ -782,6 +854,15 @@ const AdminDashboard = () => {
                 <ServiceChargesManagement />
               )}
 
+              {/* Wallets & Credits Section */}
+              {activeTab === 'settings' && fullDashboard && (
+                <AdminSettings />
+              )}
+
+              {activeTab === 'wallets' && sections.includes('wallets') && (
+                <AdminWallets />
+              )}
+
               {/* Analytics Section */}
               {activeTab === 'analytics' && (
                 <div className="space-y-4">
@@ -821,6 +902,8 @@ const AdminDashboard = () => {
         </SidebarInset>
       </div>
 
+      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={() => { fetchAdminData(); queryClient.invalidateQueries({ queryKey: ['staff', 'open-recommendations'] }); }} mode={access === 'review' ? 'decide' : access === 'recommend' ? 'recommend' : 'read'} />}
+
       {/* Job Detail Modal */}
       <JobDetailModal
         job={selectedJob}
@@ -849,8 +932,8 @@ export const Route = createFileRoute("/admin")({
     ],
   }),
   component: () => (
-    <RoleBasedRoute requiredRole="admin">
+    <StaffRoute>
       <AdminDashboard />
-    </RoleBasedRoute>
+    </StaffRoute>
   ),
 });

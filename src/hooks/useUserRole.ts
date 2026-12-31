@@ -14,11 +14,14 @@ export function useUserRole() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fetchedRef = useRef(false);
+  // The user this role was looked up for; until it matches the signed-in user the role is still loading.
+  const [resolvedFor, setResolvedFor] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchUserRole() {
       if (!user) {
         setRole(null);
+        setResolvedFor(null);
         setLoading(false);
         return;
       }
@@ -27,6 +30,7 @@ export function useUserRole() {
       const cached = roleCache.get(user.id);
       if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
         setRole(cached.role);
+        setResolvedFor(user.id);
         setLoading(false);
         return;
       }
@@ -62,6 +66,7 @@ export function useUserRole() {
         // Default to customer on error
         setRole('customer');
       } finally {
+        setResolvedFor(user.id);
         setLoading(false);
         fetchedRef.current = false;
       }
@@ -85,9 +90,12 @@ export function useUserRole() {
     return false;
   };
 
+  // A signed-in user whose role has not been looked up yet counts as loading, so guarded pages wait instead of redirecting.
+  const roleLoading = loading || (!!user && resolvedFor !== user.id);
+
   return {
     role,
-    loading,
+    loading: roleLoading,
     error,
     hasRole,
     isAdmin: role === 'admin',

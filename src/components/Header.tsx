@@ -1,12 +1,16 @@
 import { Button } from "@/components/ui/button";
-import { Heart, Menu, X, LogOut, User, Settings, Users, Crown } from "lucide-react";
+import { Menu, X, LogOut, User, UserCog, Settings, Users, Crown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@/lib/router-compat";
+import mangalHandsLogo from "@/assets/mangal-hands-logo.png.asset.json";
 import { useAuth } from "@/contexts/AuthContext";
+import { visibleEmail } from "@/lib/profile";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useMembership } from "@/hooks/useMembership";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { hasFullDashboard, staffRoleLabel, staffRoleQuery } from "@/lib/staff";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +25,9 @@ const Header = () => {
   const { user, signOut } = useAuth();
   const { role, hasRole, loading: roleLoading } = useUserRole();
   const { isPro } = useMembership();
+  const { data: staffRole } = useQuery(staffRoleQuery(user?.id));
+  // Staff with a limited role open the same dashboard, cut down to their work.
+  const limitedStaff = !!staffRole && !hasFullDashboard(staffRole) && !hasRole('admin');
   const { toast } = useToast();
 
   const handleSignOut = async () => {
@@ -34,20 +41,22 @@ const Header = () => {
 
   return (
     <header className="bg-background border-b border-border sticky top-0 z-50 backdrop-blur-xs bg-background/95">
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 py-2.5 sm:py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center space-x-2">
             <Link to="/" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                <Heart className="w-6 h-6 text-primary-foreground" />
-              </div>
+              <img
+                src={mangalHandsLogo.url}
+                alt="Mangal Hands logo"
+                className="size-9 rounded-lg object-contain shrink-0 sm:size-11"
+              />
               <div className="flex flex-col">
-                <span className="text-2xl font-heading font-bold">
+                <span className="text-lg font-heading font-bold leading-tight sm:text-2xl">
                   <span className="text-primary">Mangal</span>
                   <span className="text-accent"> Hands</span>
                 </span>
-                <span className="text-sm italic text-foreground tracking-tight">
+                <span className="text-xs italic text-foreground tracking-tight sm:text-sm">
                   Trusted Services
                 </span>
               </div>
@@ -59,7 +68,7 @@ const Header = () => {
             <Link to="/about" className="font-body text-foreground hover:text-primary transition-colors">
               About Us
             </Link>
-            <a href="#services" className="font-body text-foreground hover:text-primary transition-colors">
+            <a href="/#services" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
               Services
             </a>
             <Link to="/blog" className="font-body text-foreground hover:text-primary transition-colors">
@@ -68,7 +77,7 @@ const Header = () => {
             <a href="#contact" className="font-body text-foreground hover:text-primary transition-colors">
               Contact
             </a>
-            {user && !roleLoading && !hasRole('provider') && !hasRole('admin') && (
+            {(!user || (!roleLoading && !hasRole('provider') && !hasRole('admin'))) && (
               <Link to="/provider/register" className="font-body text-foreground hover:text-primary transition-colors">
                 Become a Provider
               </Link>
@@ -94,7 +103,7 @@ const Header = () => {
                   </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="w-56 bg-background/95 backdrop-blur-xs border shadow-lg">
                        <DropdownMenuLabel className="font-body">
-                         {user.email}
+                         {visibleEmail(user.email) ?? "Phone account"}
                        </DropdownMenuLabel>
                        <DropdownMenuSeparator />
                        
@@ -104,6 +113,14 @@ const Header = () => {
                            <Link to="/admin" className="flex items-center">
                              <Users className="w-4 h-4 mr-2" />
                              Admin Dashboard
+                           </Link>
+                         </DropdownMenuItem>
+                       )}
+                       {limitedStaff && (
+                         <DropdownMenuItem asChild className="font-body cursor-pointer">
+                           <Link to="/admin" className="flex items-center">
+                             <Users className="w-4 h-4 mr-2" />
+                             {staffRoleLabel(staffRole)} Dashboard
                            </Link>
                          </DropdownMenuItem>
                        )}
@@ -117,6 +134,13 @@ const Header = () => {
                           </DropdownMenuItem>
                         )}
                        
+                       <DropdownMenuItem asChild className="font-body cursor-pointer">
+                         <Link to="/profile" className="flex items-center">
+                           <UserCog className="w-4 h-4 mr-2" />
+                           My Profile
+                         </Link>
+                       </DropdownMenuItem>
+
                        <DropdownMenuItem asChild className="font-body cursor-pointer">
                          <Link to="/dashboard" className="flex items-center">
                            <User className="w-4 h-4 mr-2" />
@@ -155,7 +179,8 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden"
+            className="md:hidden flex size-11 items-center justify-center -mr-2"
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -169,7 +194,7 @@ const Header = () => {
               <Link to="/about" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                 About Us
               </Link>
-              <a href="#services" className="font-body text-foreground hover:text-primary transition-colors">
+              <a href="/#services" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                 Services
               </a>
               <Link to="/blog" className="font-body text-foreground hover:text-primary transition-colors">
@@ -178,7 +203,7 @@ const Header = () => {
               <a href="#contact" className="font-body text-foreground hover:text-primary transition-colors">
                 Contact
               </a>
-              {user && !roleLoading && !hasRole('provider') && !hasRole('admin') && (
+              {(!user || (!roleLoading && !hasRole('provider') && !hasRole('admin'))) && (
                 <Link to="/provider/register" className="font-body text-foreground hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Become a Provider
                 </Link>
@@ -187,7 +212,7 @@ const Header = () => {
                 {user ? (
                   <>
                      <div className="px-3 py-2 text-sm font-body text-muted-foreground border-b border-border">
-                       {user.email}
+                       {visibleEmail(user.email) ?? "Phone account"}
                      </div>
                      
                      {/* Role-based dashboard links */}
@@ -196,6 +221,14 @@ const Header = () => {
                          <Button variant="ghost" className="font-body justify-start w-full">
                            <Users className="w-4 h-4 mr-2" />
                            Admin Dashboard
+                         </Button>
+                       </Link>
+                     )}
+                     {limitedStaff && (
+                       <Link to="/admin" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                         <Button variant="ghost" className="font-body justify-start w-full">
+                           <Users className="w-4 h-4 mr-2" />
+                           {staffRoleLabel(staffRole)} Dashboard
                          </Button>
                        </Link>
                      )}
@@ -209,6 +242,13 @@ const Header = () => {
                         </Link>
                       )}
                      
+                     <Link to="/profile" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                       <Button variant="ghost" className="font-body justify-start w-full">
+                         <UserCog className="w-4 h-4 mr-2" />
+                         My Profile
+                       </Button>
+                     </Link>
+
                      <Link to="/dashboard" className="w-full" onClick={() => setIsMenuOpen(false)}>
                        <Button variant="ghost" className="font-body justify-start w-full">
                          <User className="w-4 h-4 mr-2" />

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { sendBookingSms } from "@/lib/sms.functions";
-import RoleBasedRoute from "@/components/RoleBasedRoute";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,13 +10,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, Clock, MapPin, Star, TrendingUp, Users, IndianRupee, Settings } from 'lucide-react';
+import { Calendar, Clock, MapPin, Star, TrendingUp, Users, IndianRupee, Settings, AlertTriangle } from 'lucide-react';
+import { Link } from '@/lib/router-compat';
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import Header from '@/components/Header';
 import PaymentConfirmationModal from '@/components/PaymentConfirmationModal';
 import { ProviderBookingCard } from '@/components/ProviderBookingCard';
 import { ProviderEarningsDashboard } from '@/components/ProviderEarningsDashboard';
 import { ProviderProfileManagement } from '@/components/ProviderProfileManagement';
+import { ProviderWallet } from '@/components/ProviderWallet';
+import { acceptBlockReason } from '@/lib/wallet';
+import { ProviderReadiness } from '@/components/ProviderReadiness';
+import { ProviderServicesManagement } from '@/components/ProviderServicesManagement';
+import { ProviderAvailability } from '@/components/ProviderAvailability';
+import { ProviderKycDocuments } from '@/components/ProviderKycDocuments';
+import { visibleEmail } from '@/lib/profile';
 
 interface Booking {
   id: string;
@@ -38,6 +48,8 @@ interface Booking {
   completed_at?: string | null;
   payment_status?: string | null;
   payment_confirmed_at?: string | null;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface ProviderStats {
@@ -58,6 +70,7 @@ interface ProviderProfile {
   average_rating: number | null;
   total_reviews: number | null;
   status: string;
+  verification_notes?: string | null;
   created_at: string;
   profile_photo_url?: string | null;
   address?: string | null;
@@ -65,6 +78,9 @@ interface ProviderProfile {
   state?: string | null;
   coordinates?: { lat: number; lng: number } | null;
   service_radius?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  accepting_jobs?: boolean;
 }
 
 const ProviderDashboard = () => {
@@ -79,9 +95,17 @@ const ProviderDashboard = () => {
     totalEarnings: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [providerProfile, setProviderProfile] = useState<ProviderProfile | null>(null);
+  const [declineBooking, setDeclineBooking] = useState<Booking | null>(null);
+  const [acceptBlocked, setAcceptBlocked] = useState<string | null>(null);
+  const [walletRefreshKey, setWalletRefreshKey] = useState(0);
+  const [activeTab, setActiveTab] = useState('active');
+  const [resubmitting, setResubmitting] = useState(false);
+  const [declineReason, setDeclineReason] = useState('');
+  const [declining, setDeclining] = useState(false);
   const [earningsData, setEarningsData] = useState({
     todayEarnings: 0,
     weeklyEarnings: 0,
@@ -135,15 +159,17 @@ const ProviderDashboard = () => {
 
   const fetchProviderData = async () => {
     if (!user) return;
+    setLoadError(false);
 
     try {
       // Get provider profile
-      const { data: providerData } = await supabase
+      const { data: providerData, error: providerError } = await supabase
         .from('service_providers')
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
 
+      if (providerError) throw providerError;
       if (!providerData) {
         setLoading(false);
         return;
@@ -156,6 +182,14 @@ const ProviderDashboard = () => {
       };
 
       setProviderProfile(transformedProfile);
+
+      // Wallet: can this provider accept new jobs right now?
+      const [{ data: walletRow }, { data: walletSettings }] = await Promise.all([
+        supabase.from('provider_wallets').select('balance, min_balance_override, status').eq('provider_id', providerData.id).maybeSingle(),
+        supabase.from('wallet_settings').select('min_balance').maybeSingle(),
+      ]);
+      setAcceptBlocked(providerData.accepting_jobs === false ? 'New jobs are paused. Enable availability to accept new jobs.' : !walletRow ? 'Your wallet will be activated after approval.' : acceptBlockReason(walletRow, walletSettings));
+      setWalletRefreshKey((key) => key + 1);
 
       // Get assigned bookings with payment and amount info
       const { data: bookingsData } = await supabase
@@ -170,7 +204,7 @@ const ProviderDashboard = () => {
       const totalBookings = bookingsData?.length || 0;
       const completedBookings = bookingsData?.filter(b => b.status === 'completed').length || 0;
       const totalEarnings = bookingsData?.filter(b => b.status === 'completed')
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0) || 0;
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0) || 0;
       
       setStats({
         totalBookings,
@@ -182,25 +216,26 @@ const ProviderDashboard = () => {
       // Calculate earnings data
       const today = new Date();
       const thisWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
       const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
       const completedBookingsData = bookingsData?.filter(b => b.status === 'completed') || [];
       
       const todayEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at).toDateString() === today.toDateString())
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const weeklyEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at) >= thisWeek)
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const monthlyEarnings = completedBookingsData
         .filter(b => new Date(b.completed_at || b.created_at) >= thisMonth)
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const cashPayments = completedBookingsData
         .filter(b => b.payment_method === 'cash_on_delivery')
-        .reduce((sum, booking) => sum + (booking.total_amount || 50), 0);
+        .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0);
 
       const onlinePayments = totalEarnings - cashPayments;
 
@@ -214,12 +249,19 @@ const ProviderDashboard = () => {
         paymentMethods: { cash: cashPayments, online: onlinePayments },
         recentEarnings: [
           { date: 'Today', amount: todayEarnings, jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at).toDateString() === today.toDateString()).length },
-          { date: 'Yesterday', amount: 0, jobCount: 0 }, // Placeholder
+          {
+            date: 'Yesterday',
+            amount: completedBookingsData
+              .filter(b => new Date(b.completed_at || b.created_at).toDateString() === yesterday.toDateString())
+              .reduce((sum, booking) => sum + (booking.total_amount ?? 0), 0),
+            jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at).toDateString() === yesterday.toDateString()).length
+          },
           { date: 'This Week', amount: weeklyEarnings, jobCount: completedBookingsData.filter(b => new Date(b.completed_at || b.created_at) >= thisWeek).length }
         ]
       });
 
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching provider data:', error);
     } finally {
       setLoading(false);
@@ -230,7 +272,7 @@ const ProviderDashboard = () => {
     try {
       const updates: any = { status: newStatus };
       
-      if (newStatus === 'accepted') {
+      if (newStatus === 'in_progress') {
         updates.started_at = new Date().toISOString();
       } else if (newStatus === 'completed') {
         updates.completed_at = new Date().toISOString();
@@ -279,14 +321,42 @@ const ProviderDashboard = () => {
       fetchProviderData();
     } catch (error) {
       console.error('Error updating booking status:', error);
+      toast.error(
+        error instanceof Object && 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : 'Could not update this job. Please try again.'
+      );
+    }
+  };
+
+  const confirmDecline = async () => {
+    if (!declineBooking) return;
+    if (declineReason.trim().length < 3) {
+      toast.error('Please give a short reason for declining.');
+      return;
+    }
+    setDeclining(true);
+    try {
+      const { error } = await supabase.rpc('provider_decline_booking', {
+        p_booking_id: declineBooking.id,
+        p_reason: declineReason.trim(),
+      });
+      if (error) throw error;
+      toast.success('Job declined. It has been sent back to the admin for reassignment.');
+      setDeclineBooking(null);
+      setDeclineReason('');
+      fetchProviderData();
+    } catch (error) {
+      console.error('Error declining booking:', error);
+      toast.error('Could not decline this job. Please try again.');
+    } finally {
+      setDeclining(false);
     }
   };
 
   const handleCompleteBooking = (booking: Booking) => {
-    // Set default values for payment if not present
     const bookingWithDefaults = {
       ...booking,
-      total_amount: booking.total_amount || 50, // Default amount
       payment_method: booking.payment_method || 'cash_on_delivery' // Default payment method
     };
     setSelectedBooking(bookingWithDefaults);
@@ -319,20 +389,36 @@ const ProviderDashboard = () => {
     if (!providerProfile) return;
 
     try {
+      if (updates.contact_email !== undefined && !visibleEmail(updates.contact_email)) throw new Error('Add a real contact email.');
+      const locationUpdates = updates.coordinates ? { latitude: updates.coordinates.lat, longitude: updates.coordinates.lng } : {};
       const { error } = await supabase
         .from('service_providers')
-        .update(updates)
+        .update({ ...updates, ...locationUpdates })
         .eq('id', providerProfile.id);
 
       if (error) throw error;
 
-      setProviderProfile({ ...providerProfile, ...updates });
+      setProviderProfile({ ...providerProfile, ...updates, ...locationUpdates });
+      fetchProviderData();
       toast.success('Profile updated successfully!');
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error('Failed to update profile. Please try again.');
       throw error;
     }
+  };
+
+  const resubmitApplication = async () => {
+    if (!providerProfile) return;
+    setResubmitting(true);
+    try {
+      const { error } = await supabase.rpc('resubmit_provider_application', { p_provider_id: providerProfile.id });
+      if (error) throw error;
+      toast.success('Application resubmitted for admin review.');
+      await fetchProviderData();
+    } catch (error) {
+      toast.error(error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : 'Could not resubmit your application.');
+    } finally { setResubmitting(false); }
   };
 
   const getStatusColor = (status: string) => {
@@ -358,6 +444,87 @@ const ProviderDashboard = () => {
     );
   }
 
+  if (loadError) {
+    return <div className="min-h-screen bg-background"><Header /><div className="container mx-auto px-4 py-8"><Card><CardHeader><CardTitle>Could not load your provider account</CardTitle><CardDescription>Please try again. Your application has not been changed.</CardDescription></CardHeader><CardContent><Button onClick={() => fetchProviderData()}>Retry</Button></CardContent></Card></div></div>;
+  }
+
+  if (!providerProfile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <Card>
+            <CardHeader>
+              <CardTitle>No provider application found</CardTitle>
+              <CardDescription>
+                Submit your provider application to start receiving jobs.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild>
+                <Link to="/provider/register">Apply as a provider</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (providerProfile.status !== 'approved') {
+    const statusInfo =
+      providerProfile.status === 'pending'
+        ? {
+            title: 'Your application is under review',
+            text: 'Our team is checking your details. You can receive and accept jobs once your application is approved. Meanwhile, you can keep your profile up to date below.',
+          }
+        : providerProfile.status === 'rejected'
+          ? {
+              title: 'Your application was not approved',
+              text: 'Review the note below, update your profile and services, then resubmit your application.',
+            }
+          : {
+              title: 'Your provider account is suspended',
+              text: 'You cannot receive or accept jobs right now. Please contact us for help.',
+            };
+
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8 space-y-6">
+          <Card className="border-accent/30 bg-accent/5">
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <AlertTriangle className="w-5 h-5 text-accent shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <h1 className="font-heading font-semibold text-lg text-foreground">{statusInfo.title}</h1>
+                  <p className="text-sm text-muted-foreground">{statusInfo.text}</p>
+                  {providerProfile.verification_notes && (
+                    <p className="text-sm text-foreground pt-2">
+                      <span className="font-medium">Note from admin: </span>
+                      {providerProfile.verification_notes}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <ProviderReadiness profile={providerProfile} walletBlocked={acceptBlocked} refreshKey={walletRefreshKey} />
+          <ProviderProfileManagement
+            profile={providerProfile}
+            onUpdateProfile={updateProviderProfile}
+          />
+          <ProviderServicesManagement providerId={providerProfile.id} onSaved={fetchProviderData} />
+          <ProviderAvailability providerId={providerProfile.id} acceptingJobs={providerProfile.accepting_jobs ?? true} onSaved={fetchProviderData} />
+          <Card><CardContent className="pt-6"><ProviderKycDocuments userId={providerProfile.user_id} /></CardContent></Card>
+          {providerProfile.status === 'rejected' && <Button disabled={resubmitting} onClick={resubmitApplication}>{resubmitting ? 'Resubmitting...' : 'Resubmit for review'}</Button>}
+
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -371,6 +538,8 @@ const ProviderDashboard = () => {
             Manage your bookings and track your performance
           </p>
         </div>
+
+        <ProviderReadiness profile={providerProfile} walletBlocked={acceptBlocked} refreshKey={walletRefreshKey} />
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
@@ -410,18 +579,33 @@ const ProviderDashboard = () => {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${stats.totalEarnings}</div>
+              <div className="text-2xl font-bold">₹{stats.totalEarnings.toLocaleString('en-IN')}</div>
             </CardContent>
           </Card>
         </div>
 
         {/* Bookings Management */}
-        <Tabs defaultValue="active" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+        {acceptBlocked && (
+          <Card className="mb-6 border-status-cancelled/30 bg-status-cancelled-bg">
+            <CardContent className="py-4">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <p className="min-w-0 text-sm text-status-cancelled">{acceptBlocked}</p>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setActiveTab(providerProfile.accepting_jobs === false ? 'availability' : 'wallet')}>
+                  {providerProfile.accepting_jobs === false ? 'Availability' : 'Open wallet'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-7">
             <TabsTrigger value="active">Active Jobs</TabsTrigger>
             <TabsTrigger value="completed">Completed</TabsTrigger>
+            <TabsTrigger value="wallet">Wallet</TabsTrigger>
             <TabsTrigger value="earnings">Earnings</TabsTrigger>
             <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="availability">Availability</TabsTrigger>
           </TabsList>
 
@@ -445,6 +629,8 @@ const ProviderDashboard = () => {
                     booking={booking}
                     onUpdateStatus={updateBookingStatus}
                     onCompleteWithPayment={handleCompleteBooking}
+                    onDecline={(b) => { setDeclineReason(''); setDeclineBooking(b); }}
+                    acceptBlockedReason={acceptBlocked}
                   />
                 ))
             )}
@@ -473,6 +659,13 @@ const ProviderDashboard = () => {
             )}
           </TabsContent>
 
+          <TabsContent value="wallet" className="space-y-4">
+            <ProviderWallet
+              providerId={providerProfile.id}
+              refreshKey={walletRefreshKey}
+            />
+          </TabsContent>
+
           <TabsContent value="earnings" className="space-y-4">
             <ProviderEarningsDashboard
               earnings={earningsData}
@@ -482,6 +675,7 @@ const ProviderDashboard = () => {
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
+            <Card><CardContent className="pt-6"><ProviderKycDocuments userId={providerProfile.user_id} /></CardContent></Card>
             {providerProfile ? (
               <ProviderProfileManagement
                 profile={providerProfile}
@@ -496,20 +690,42 @@ const ProviderDashboard = () => {
             )}
           </TabsContent>
 
+          <TabsContent value="services">
+            <ProviderServicesManagement providerId={providerProfile.id} onSaved={fetchProviderData} />
+          </TabsContent>
           <TabsContent value="availability">
-            <Card>
-              <CardHeader>
-                <CardTitle>Manage Availability</CardTitle>
-                <CardDescription>
-                  Set your working hours and availability schedule
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Availability management coming soon...</p>
-              </CardContent>
-            </Card>
+            <ProviderAvailability providerId={providerProfile.id} acceptingJobs={providerProfile.accepting_jobs ?? true} onSaved={fetchProviderData} />
           </TabsContent>
         </Tabs>
+
+        <Dialog
+          open={declineBooking !== null}
+          onOpenChange={(open) => { if (!open) setDeclineBooking(null); }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Decline this job?</DialogTitle>
+              <DialogDescription>
+                The booking will not be cancelled. It goes back to the admin, who will assign another provider.
+              </DialogDescription>
+            </DialogHeader>
+            <Textarea
+              value={declineReason}
+              onChange={(e) => setDeclineReason(e.target.value)}
+              placeholder="Reason for declining"
+              aria-label="Reason for declining"
+              rows={3}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeclineBooking(null)} disabled={declining}>
+                Keep job
+              </Button>
+              <Button onClick={confirmDecline} disabled={declining}>
+                {declining ? 'Declining...' : 'Decline job'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <PaymentConfirmationModal
           open={paymentModalOpen}
@@ -535,8 +751,8 @@ export const Route = createFileRoute("/provider/")({
     ],
   }),
   component: () => (
-    <RoleBasedRoute requiredRole="provider">
+    <ProtectedRoute>
       <ProviderDashboard />
-    </RoleBasedRoute>
+    </ProtectedRoute>
   ),
 });

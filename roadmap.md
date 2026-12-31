@@ -1,0 +1,31 @@
+# Current work
+- [x] MSG91 securely connected; OTP template saved and server OTP sending uses the MSG91 OTP API through the connector.
+- [ ] Enable real SMS and check OTP delivery/login — waiting for owner permission; no SMS or tests sent/run.
+- [ ] Booking SMS template mapping — waiting for approved template text, variable names and template ID from the owner.
+- [x] Removed the 12 identified legacy demo providers; real provider and five bookings preserved.
+- [x] Optional private KYC upload, later admin review, and contact email cleanup.
+- [x] Atomic application/resubmission, admin review reasons, approval-only provider role and readiness checklist.
+- [x] Editable provider services/areas and weekly availability; matching-aware admin assignment.
+- [x] Final code-error checks and commit.
+- [ ] Automated rule tests and browser workflow checks — waiting for permission; owner explicitly declined testing this turn. No test accounts/data created.
+- [ ] Set working hours and wallet credit for MM Event Solution so it can receive new jobs.
+- [ ] Add recharge UPI ID and payee name in Wallets & Credits.
+- [x] Provider payout details (bank/UPI), payout requests above the minimum balance, admin settlement with UTR.
+- [ ] Payout rule tests and browser check of the payout flow — written, not run; waiting for the owner's permission.
+- [x] Online-paid jobs in demo mode: admin sets the job amount, customer pays with the demo screen, completion credits the paid amount and deducts commission.
+- [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
+- [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits (owner asked to be reminded).
+- [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
+- [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
+- [x] Service categories (5 groups, admin on/off and order), three new services added switched off, mobile-first homepage with category cards, how it works, booking card and phone WhatsApp/Call bar.
+- [ ] Category rule tests and a phone-size look at the new homepage — written, not run; waiting for the owner's permission.
+- [x] Staff & city plan, phase 1: bookings store City, State and PIN code (filled from the address/location, editable), Service Cities list in admin (Lucknow added), Google Maps connected for location lookup.
+- [ ] Phase 1 checks: city rule tests written, not run; booking flow and map not checked in the browser — waiting for the owner's permission (the map itself can only be checked in the owner's preview).
+- [x] Staff & city plan, phase 2a: staff list with roles and city/category areas (Super Admin only), Settings & Staff screen (wallet rules moved here, large-amount limit ₹5,000), Activity Record, admin access given only from Staff.
+- [ ] Phase 2a checks: staff rule tests written, not run; Settings screen not opened in the browser — waiting for the owner's permission.
+- [x] Staff & city plan, phase 2b: limited dashboards for Ops, Finance, Support, State/Zone and City Managers with city-wise data access enforced in the database; Finance refused above the large-amount limit.
+- [ ] Phase 2b checks: role rule tests written, not run; no staff account of a limited role exists yet, so the limited dashboards were not opened — waiting for the owner's permission and a real staff member.
+- [x] Staff & city plan, phase 3a: City/State Manager recommends a pending provider (approve or reject with a note), headquarters sees it and gives the final decision; recorded in the Activity Record.
+- [ ] Phase 3a checks: recommendation rule tests written, not run; no City Manager account exists yet, so the recommend screen was not opened — waiting for the owner's permission.
+- [ ] Staff & city plan, phase 3b: Super Admin approval step above the large-amount limit (today it is refused for Finance).
+- [ ] Staff & city plan, phase 4: City + Category managers, State/Zone managers, city-wise reports.

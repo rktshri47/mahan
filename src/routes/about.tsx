@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
+import { CONTACT_INFO } from "@/lib/contact";
 import { Badge } from "@/components/ui/badge";
 import { 
   Heart, 
@@ -204,7 +205,9 @@ const About = () => {
                 <CardContent className="p-0">
                   <Phone className="w-8 h-8 text-primary mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">Call Us</h3>
-                  <p className="text-muted-foreground">+91 1800-123-4567</p>
+                  <a href={CONTACT_INFO.phoneHref} className="text-muted-foreground hover:text-primary transition-colors">
+                    {CONTACT_INFO.phoneDisplay}
+                  </a>
                   <p className="text-sm text-muted-foreground mt-1">Mon-Sun, 8AM-10PM</p>
                 </CardContent>
               </Card>
@@ -212,7 +215,9 @@ const About = () => {
                 <CardContent className="p-0">
                   <Mail className="w-8 h-8 text-primary mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">Email Us</h3>
-                  <p className="text-muted-foreground">support@mangalhands.com</p>
+                  <a href={CONTACT_INFO.emailHref} className="text-muted-foreground hover:text-primary transition-colors">
+                    {CONTACT_INFO.email}
+                  </a>
                   <p className="text-sm text-muted-foreground mt-1">We reply within 24 hours</p>
                 </CardContent>
               </Card>
@@ -220,8 +225,8 @@ const About = () => {
                 <CardContent className="p-0">
                   <MapPin className="w-8 h-8 text-primary mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">Visit Us</h3>
-                  <p className="text-muted-foreground">Mumbai, Maharashtra</p>
-                  <p className="text-sm text-muted-foreground mt-1">Serving 25+ cities</p>
+                  <p className="text-muted-foreground">{CONTACT_INFO.location}</p>
+                  <p className="text-sm text-muted-foreground mt-1">Verified local professionals</p>
                 </CardContent>
               </Card>
             </div>

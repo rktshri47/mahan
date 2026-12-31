@@ -1,6 +1,9 @@
 import { useNavigate, useLocation } from '@/lib/router-compat';
 import { useUserRole } from './useUserRole';
 import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { staffRoleQuery } from '@/lib/staff';
 
 interface UseAuthRedirectOptions {
   enabled?: boolean;
@@ -15,7 +18,10 @@ export function useAuthRedirect(options: UseAuthRedirectOptions = {}) {
   const { enabled = true, defaultPath } = options;
   const navigate = useNavigate();
   const location = useLocation();
-  const { role, loading } = useUserRole();
+  const { user } = useAuth();
+  const { role, loading: roleLoading } = useUserRole();
+  const { data: staffRole, isLoading: staffLoading } = useQuery(staffRoleQuery(user?.id));
+  const loading = roleLoading || staffLoading;
 
   const state = (location.state ?? {}) as { from?: string; serviceId?: string };
 
@@ -36,6 +42,11 @@ export function useAuthRedirect(options: UseAuthRedirectOptions = {}) {
 
     // Role-based default redirects
     if (role === 'admin') {
+      return '/admin';
+    }
+
+    // Staff with a limited role start on their own dashboard.
+    if (staffRole && !from && !serviceId) {
       return '/admin';
     }
     
@@ -63,7 +74,7 @@ export function useAuthRedirect(options: UseAuthRedirectOptions = {}) {
     if (enabled && !loading && role) {
       redirect();
     }
-  }, [role, loading, enabled]);
+  }, [role, loading, enabled, staffRole]);
 
   return {
     redirect,

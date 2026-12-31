@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import ProtectedRoute from "@/components/ProtectedRoute";
+
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from '@/lib/router-compat';
+import { Link, useNavigate } from '@/lib/router-compat';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,8 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
 import { LocationInput } from '@/components/LocationInput';
 import { PhotoUpload } from '@/components/PhotoUpload';
+import { ProviderKycDocuments } from '@/components/ProviderKycDocuments';
+import { visibleEmail } from '@/lib/profile';
 
 interface Service {
   id: string;
@@ -30,10 +32,31 @@ const ProviderRegistration = () => {
   const [loading, setLoading] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [existingApplication, setExistingApplication] = useState<{ business_name: string; status: string } | null>(null);
+  const [checkingApplication, setCheckingApplication] = useState(true);
+
+  // One application per account: show its status instead of a second form
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    supabase
+      .from('service_providers')
+      .select('business_name, status')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active) return;
+        setExistingApplication(data);
+        setCheckingApplication(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
   const [formData, setFormData] = useState({
     businessName: '',
     contactPhone: '',
-    contactEmail: user?.email || '',
+    contactEmail: visibleEmail(user?.email) ?? '',
     description: '',
     experienceYears: '',
     selectedServices: [] as string[],
@@ -54,6 +77,7 @@ const ProviderRegistration = () => {
         const { data, error } = await supabase
           .from('services')
           .select('id, name, title, description')
+          .eq('is_active', true)
           .order('name');
         
         if (error) {
@@ -145,58 +169,30 @@ const ProviderRegistration = () => {
     setLoading(true);
 
     try {
-      // Create service provider profile
-      const { data: providerData, error: providerError } = await supabase
-        .from('service_providers')
-        .insert({
-          user_id: user.id,
+      const { error: providerError } = await supabase.rpc('submit_provider_application', {
+        p_profile: {
           business_name: formData.businessName,
           contact_phone: formData.contactPhone,
           contact_email: formData.contactEmail,
           description: formData.description,
           experience_years: parseInt(formData.experienceYears) || 0,
-          status: 'pending',
           profile_photo_url: formData.profilePhotoUrl,
           address: formData.address,
           city: formData.city,
           state: formData.state,
           coordinates: formData.coordinates,
           service_radius: formData.serviceRadius,
-          latitude: formData.coordinates?.lat,
-          longitude: formData.coordinates?.lng,
-        })
-        .select()
-        .single();
-
+          latitude: formData.coordinates.lat,
+          longitude: formData.coordinates.lng,
+        },
+        p_services: formData.selectedServices,
+        p_terms: formData.agreedToTerms,
+      });
       if (providerError) throw providerError;
-
-      // Add provider role
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: user.id,
-          role: 'provider',
-        });
-
-      if (roleError) throw roleError;
-
-      // Add selected services
-      if (formData.selectedServices.length > 0) {
-        const providerServices = formData.selectedServices.map(serviceId => ({
-          provider_id: providerData.id,
-          service_id: serviceId,
-        }));
-
-        const { error: servicesError } = await supabase
-          .from('provider_services')
-          .insert(providerServices);
-
-        if (servicesError) throw servicesError;
-      }
 
       toast({
         title: "Application submitted!",
-        description: "Your provider application has been submitted for review. You'll be notified once it's approved.",
+        description: "Your application is under review. Check your provider dashboard for the decision.",
       });
 
       navigate('/provider');
@@ -205,13 +201,55 @@ const ProviderRegistration = () => {
       console.error('Error registering provider:', error);
       toast({
         title: "Registration failed",
-        description: error.message || "Failed to submit your provider application. Please try again.",
+        description: error?.code === '23505'
+          ? "You have already submitted a provider application from this account."
+          : error.message || "Failed to submit your provider application. Please try again.",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
   };
+
+  if (checkingApplication) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-16 text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (existingApplication) {
+    const statusText: Record<string, string> = {
+      pending: 'Your application is under review. We will let you know once it is approved.',
+      approved: 'Your application is approved. You can manage your jobs from the provider dashboard.',
+      rejected: 'Your application was not approved. Open the dashboard to see the note and update your profile.',
+      suspended: 'Your provider account is suspended. Please contact us for help.',
+    };
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="max-w-2xl mx-auto">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl">You have already applied</CardTitle>
+                <CardDescription>
+                  {existingApplication.business_name} — {statusText[existingApplication.status] ?? `Status: ${existingApplication.status}`}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={() => navigate('/provider')}>Go to provider dashboard</Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -237,6 +275,10 @@ const ProviderRegistration = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="rounded-lg bg-muted/40 p-4 text-sm space-y-2">
+                  <p>Apply → Admin review → Complete your setup → Receive jobs.</p>
+                  <p>KYC is optional at joining. To accept new jobs, keep the admin-set minimum in your wallet (normally ₹1,000). The admin sets a fixed commission per job, charged only on completion.</p>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="businessName">Business Name *</Label>
@@ -354,6 +396,8 @@ const ProviderRegistration = () => {
                   )}
                 </div>
 
+                <ProviderKycDocuments userId={user?.id ?? ''} />
+
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="terms"
@@ -361,7 +405,7 @@ const ProviderRegistration = () => {
                     onCheckedChange={(checked) => setFormData(prev => ({ ...prev, agreedToTerms: checked as boolean }))}
                   />
                   <Label htmlFor="terms" className="text-sm">
-                    I agree to the terms and conditions and provider agreement *
+                    I confirm my details are accurate and understand the minimum wallet and per-job commission rules above *
                   </Label>
                 </div>
 
@@ -393,6 +437,17 @@ const ProviderRegistration = () => {
   );
 };
 
+const ProviderRegistrationEntry = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-background"><Header /><p className="text-center py-12">Loading...</p></div>;
+  if (user) return <ProviderRegistration />;
+  return <div className="min-h-screen bg-background"><Header /><div className="container mx-auto px-4 py-10 max-w-2xl"><Card><CardHeader><CardTitle>Become a Service Provider</CardTitle><CardDescription>Join Mangal Hands and offer services in your area.</CardDescription></CardHeader><CardContent className="space-y-5">
+    <ol className="space-y-3 text-sm list-decimal pl-5"><li>Sign in or create your account.</li><li>Add business details, a profile photo, service location and services.</li><li>Admin reviews your application. Track the decision in your provider dashboard.</li><li>Set working hours and fund your wallet before accepting new jobs.</li></ol>
+    <div className="rounded-lg bg-muted/40 p-4 text-sm space-y-2"><p>KYC documents are optional when joining; you may submit them later.</p><p>The normal minimum wallet balance is ₹1,000, adjustable by admin. Commission is a fixed amount set by admin for each job and charged only when the job is completed.</p></div>
+    <Button asChild className="w-full"><Link to="/login">Sign in or create an account</Link></Button>
+  </CardContent></Card></div></div>;
+};
+
 export const Route = createFileRoute("/provider/register")({
   head: () => ({
     meta: [
@@ -404,9 +459,5 @@ export const Route = createFileRoute("/provider/register")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <ProviderRegistration />
-    </ProtectedRoute>
-  ),
+  component: ProviderRegistrationEntry,
 });

@@ -1,42 +1,60 @@
 // Server-only helpers for MSG91 SMS and phone login codes.
 import { checkOtp, OTP_TTL_MS, type OtpCheck } from "./phone";
 
-const MSG91_SEND_URL = "https://control.msg91.com/api/sendhttp.php";
-const MSG91_FLOW_URL = "https://control.msg91.com/api/v5/flow/";
+const MSG91_GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_msg91";
+
+function smsHeaders(): Record<string, string> {
+  const key = process.env["UDC_MSG91_API_KEY"];
+  const gatewayKey = process.env["LOVABLE_API_KEY"];
+  if (!key || !gatewayKey) throw new Error("SMS service not configured");
+  return {
+    Authorization: `Bearer ${gatewayKey}`,
+    "X-Connection-Api-Key": key,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+}
+
+async function confirmSmsResponse(res: Response): Promise<void> {
+  // Never log provider bodies: they can contain credentials, phone numbers or codes.
+  if (!res.ok) {
+    console.error("MSG91 request failed", res.status);
+    throw new Error("SMS provider error");
+  }
+  const result: unknown = await res.json();
+  if (!result || typeof result !== "object" || !("type" in result) || result.type !== "success") {
+    throw new Error("SMS provider did not accept the message");
+  }
+}
 
 export function isRealSmsEnabled(): boolean {
   return process.env["ENABLE_REAL_SMS"] === "true";
 }
 
-export async function sendPlainSms(phone10: string, message: string): Promise<void> {
-  const authkey = process.env["MSG91_API_KEY"];
-  const sender = process.env["MSG91_SENDER_ID"];
-  if (!authkey || !sender) throw new Error("SMS service not configured");
-  const res = await fetch(MSG91_SEND_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      authkey,
-      mobiles: `91${phone10}`,
-      message,
-      sender,
-      route: "4",
-      country: "91",
-    }),
+export async function sendLoginOtp(phone10: string, otp: string): Promise<void> {
+  const templateId = process.env["MSG91_OTP_TEMPLATE_ID"];
+  if (!templateId) throw new Error("OTP template not configured");
+  const query = new URLSearchParams({
+    template_id: templateId,
+    mobile: `91${phone10}`,
+    otp,
+    otp_length: "6",
+    otp_expiry: String(OTP_TTL_MS / 60_000),
   });
-  if (!res.ok) {
-    console.error("MSG91 error", res.status, await res.text());
-    throw new Error("SMS provider error");
-  }
+  const res = await fetch(`${MSG91_GATEWAY_URL}/api/v5/otp?${query}`, {
+    method: "POST",
+    headers: smsHeaders(),
+    body: JSON.stringify({}),
+  });
+  await confirmSmsResponse(res);
 }
 
 export async function sendTemplateSms(phone10: string, vars: Record<string, string>): Promise<void> {
-  const authkey = process.env["MSG91_API_KEY"];
   const templateId = process.env["MSG91_TEMPLATE_ID"];
-  if (!authkey || !templateId) throw new Error("SMS service not configured");
-  const res = await fetch(MSG91_FLOW_URL, {
+  if (!templateId) throw new Error("SMS template not configured");
+  const res = await fetch(`${MSG91_GATEWAY_URL}/api/v5/flow`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", authkey },
+    headers: smsHeaders(),
     body: JSON.stringify({
       template_id: templateId,
       short_url: "0",
@@ -44,10 +62,7 @@ export async function sendTemplateSms(phone10: string, vars: Record<string, stri
       recipients: [{ mobiles: `91${phone10}`, ...vars }],
     }),
   });
-  if (!res.ok) {
-    console.error("MSG91 template error", res.status, await res.text());
-    throw new Error("SMS provider error");
-  }
+  await confirmSmsResponse(res);
 }
 
 export function generateOtp(): string {

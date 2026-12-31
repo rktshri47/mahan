@@ -8,6 +8,8 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { z } from 'zod';
+import { supabase } from '@/integrations/supabase/client';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -21,63 +23,53 @@ import {
   Building2
 } from 'lucide-react';
 
-interface AnalyticsData {
-  bookingTrends: Array<{ month: string; bookings: number; revenue: number }>;
-  servicePopularity: Array<{ service: string; count: number; percentage: number }>;
-  providerPerformance: Array<{ name: string; rating: number; jobs: number; earnings: number }>;
-  customerSatisfaction: Array<{ month: string; rating: number; reviews: number }>;
-  revenueBreakdown: Array<{ category: string; amount: number; color: string }>;
-}
+const analyticsSchema = z.object({
+  bookingTrends: z.array(z.object({ month: z.string(), bookings: z.number(), revenue: z.number() })),
+  servicePopularity: z.array(z.object({ service: z.string(), count: z.number(), percentage: z.number() })),
+  providerPerformance: z.array(z.object({ name: z.string(), rating: z.number(), jobs: z.number(), earnings: z.number() })),
+  customerSatisfaction: z.array(z.object({ month: z.string(), rating: z.number().nullable(), reviews: z.number() })),
+  revenueBreakdown: z.array(z.object({ category: z.string(), amount: z.number() })),
+});
 
-interface AdminAnalyticsProps {
-  data?: AnalyticsData;
-}
+type AnalyticsData = z.infer<typeof analyticsSchema>;
+
+const EMPTY_ANALYTICS: AnalyticsData = {
+  bookingTrends: [],
+  servicePopularity: [],
+  providerPerformance: [],
+  customerSatisfaction: [],
+  revenueBreakdown: [],
+};
 
 const COLORS = ['var(--primary)', 'var(--accent)', 'var(--status-completed)', 'var(--status-in-progress)'] as const;
 
-export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
+const EmptyNote = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-sm text-muted-foreground py-6 text-center">{children}</p>
+);
+
+export const AdminAnalytics: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsData>(EMPTY_ANALYTICS);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
-  // Mock data for demonstration
-  const mockData: AnalyticsData = {
-    bookingTrends: [
-      { month: 'Jan', bookings: 45, revenue: 125000 },
-      { month: 'Feb', bookings: 52, revenue: 148000 },
-      { month: 'Mar', bookings: 68, revenue: 189000 },
-      { month: 'Apr', bookings: 81, revenue: 225000 },
-      { month: 'May', bookings: 95, revenue: 268000 },
-      { month: 'Jun', bookings: 112, revenue: 315000 },
-    ],
-    servicePopularity: [
-      { service: 'House Cleaning', count: 156, percentage: 35 },
-      { service: 'Plumbing', count: 98, percentage: 22 },
-      { service: 'Electrical', count: 87, percentage: 20 },
-      { service: 'Pest Control', count: 54, percentage: 12 },
-      { service: 'Others', count: 48, percentage: 11 },
-    ],
-    providerPerformance: [
-      { name: 'CleanPro Services', rating: 4.9, jobs: 89, earnings: 234000 },
-      { name: 'QuickFix Plumbers', rating: 4.8, jobs: 76, earnings: 198000 },
-      { name: 'Elite Electricians', rating: 4.7, jobs: 65, earnings: 167000 },
-      { name: 'Home Care Plus', rating: 4.6, jobs: 58, earnings: 145000 },
-    ],
-    customerSatisfaction: [
-      { month: 'Jan', rating: 4.5, reviews: 123 },
-      { month: 'Feb', rating: 4.6, reviews: 145 },
-      { month: 'Mar', rating: 4.7, reviews: 189 },
-      { month: 'Apr', rating: 4.8, reviews: 234 },
-      { month: 'May', rating: 4.8, reviews: 267 },
-      { month: 'Jun', rating: 4.9, reviews: 298 },
-    ],
-    revenueBreakdown: [
-      { category: 'Platform Fees', amount: 89000, color: COLORS[0] },
-      { category: 'Provider Commissions', amount: 156000, color: COLORS[1] },
-      { category: 'Service Charges', amount: 45000, color: COLORS[2] },
-      { category: 'Additional Services', amount: 23000, color: COLORS[3] },
-    ]
-  };
-
-  const analyticsData = data || mockData;
+  // Real figures from bookings, providers and the wallet ledger
+  useEffect(() => {
+    let active = true;
+    supabase.rpc('get_admin_analytics').then(({ data, error }) => {
+      if (!active) return;
+      const parsed = error ? null : analyticsSchema.safeParse(data);
+      if (parsed?.success) {
+        setAnalyticsData(parsed.data);
+        setLoadState('ready');
+      } else {
+        console.error('Error loading analytics:', error ?? parsed?.error);
+        setLoadState('failed');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const chartConfig = {
     bookings: {
@@ -93,6 +85,14 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
       color: "var(--status-completed)",
     }
   };
+
+  if (loadState === 'loading') {
+    return <EmptyNote>Loading analytics...</EmptyNote>;
+  }
+
+  if (loadState === 'failed') {
+    return <EmptyNote>Analytics could not be loaded. Please refresh the page.</EmptyNote>;
+  }
 
   return (
     <div className="space-y-6">
@@ -140,7 +140,7 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
                     <LineChart data={analyticsData.customerSatisfaction}>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                       <XAxis dataKey="month" className="text-xs" />
-                      <YAxis domain={[4, 5]} className="text-xs" />
+                      <YAxis domain={[0, 5]} className="text-xs" />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <Line 
                         type="monotone" 
@@ -148,6 +148,7 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
                         stroke="var(--color-rating)" 
                         strokeWidth={3}
                         dot={{ r: 4 }}
+                        connectNulls
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -167,6 +168,7 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
+                  {analyticsData.servicePopularity.length === 0 && <EmptyNote>No bookings yet.</EmptyNote>}
                   {analyticsData.servicePopularity.map((service, index) => (
                     <div key={service.service} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -225,6 +227,9 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
+                {analyticsData.providerPerformance.length === 0 && (
+                  <EmptyNote>No completed jobs yet. Providers appear here after their first completed job.</EmptyNote>
+                )}
                 {analyticsData.providerPerformance.map((provider, index) => (
                   <div key={provider.name} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center gap-3">
@@ -236,16 +241,18 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Star className="h-3 w-3 fill-current text-yellow-500" />
-                            {provider.rating}
+                            {provider.rating > 0 ? provider.rating.toFixed(1) : '—'}
                           </span>
                           <span>{provider.jobs} jobs</span>
-                          <span>₹{provider.earnings.toLocaleString()}</span>
+                          <span>₹{provider.earnings.toLocaleString('en-IN')}</span>
                         </div>
                       </div>
                     </div>
-                    <Badge variant="outline" className="bg-status-completed-bg text-status-completed">
-                      Top Performer
-                    </Badge>
+                    {index === 0 && (
+                      <Badge variant="outline" className="bg-status-completed-bg text-status-completed">
+                        Top Performer
+                      </Badge>
+                    )}
                   </div>
                 ))}
               </div>
@@ -259,7 +266,7 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
             <Card>
               <CardHeader>
                 <CardTitle>Revenue Breakdown</CardTitle>
-                <CardDescription>Income sources and distribution</CardDescription>
+                <CardDescription>Job value, commission and wallet movements</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
@@ -268,11 +275,11 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ data }) => {
                       <div className="flex items-center gap-3">
                         <div 
                           className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: item.color }}
+                          style={{ backgroundColor: COLORS[index % COLORS.length] }}
                         />
                         <span className="font-medium">{item.category}</span>
                       </div>
-                      <span className="text-sm font-semibold">₹{item.amount.toLocaleString()}</span>
+                      <span className="text-sm font-semibold">₹{item.amount.toLocaleString('en-IN')}</span>
                     </div>
                   ))}
                 </div>

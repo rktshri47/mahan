@@ -10,6 +10,8 @@ import { useGeocoding } from "@/hooks/useGeocoding";
 import { useLocation } from "@/contexts/LocationContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
+import { matchProvidersForBooking, NEARBY_RADIUS_KM } from "@/lib/provider-matching";
+import { CONTACT_INFO } from "@/lib/contact";
 
 interface Provider {
   id: string;
@@ -40,16 +42,19 @@ interface ProviderShowcaseProps {
 const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoordinates, onBack, onProviderSelect }: ProviderShowcaseProps) => {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(true);
+  const [beyondNearbyRadius, setBeyondNearbyRadius] = useState(false);
   const { locationData } = useLocation();
   const { geocodeAddress, calculateDistance } = useGeocoding();
   const fetchInProgressRef = useRef(false);
 
   // Memoize user coordinates to prevent unnecessary re-renders
   const userCoordinates = useMemo(() => {
+    // The address chosen for this booking wins over the browser's own location.
+    if (passedCoordinates) return passedCoordinates;
     if (locationData) {
       return { lat: locationData.latitude, lng: locationData.longitude };
     }
-    return passedCoordinates || null;
+    return null;
   }, [
     locationData?.latitude,
     locationData?.longitude,
@@ -81,16 +86,15 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
   const fetchProviders = async () => {
     // Prevent overlapping fetches
     if (fetchInProgressRef.current) {
-      console.log('Fetch already in progress, skipping...');
       return;
     }
 
     try {
       fetchInProgressRef.current = true;
       setLoading(true);
-      
-      // Step 1: Fetch top-rated providers (4.0+ rating, 5+ reviews)
-      const { data: topProviders, error: topError } = await supabase
+
+      // Every approved provider offering this service; ratings only affect the order.
+      const { data, error } = await supabase
         .from('service_providers')
         .select(`
           id,
@@ -112,125 +116,13 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
         .eq('status', 'approved')
         .eq('provider_services.service_id', serviceId)
         .eq('provider_services.is_active', true)
-        .gte('average_rating', 4.0)
-        .gte('total_reviews', 5);
+        .order('id');
 
-      if (topError) throw topError;
+      if (error) throw error;
 
-      let processedProviders = topProviders || [];
-
-      // Step 2: Apply distance filtering (25km max) and smart sorting
-      if (userCoordinates) {
-        processedProviders = processedProviders
-          .map(provider => ({
-            ...provider,
-            distance: provider.latitude && provider.longitude 
-              ? calculateDistance(
-                  userCoordinates.lat, 
-                  userCoordinates.lng, 
-                  provider.latitude, 
-                  provider.longitude
-                )
-              : null
-          }))
-          .filter(provider => {
-            // Allow providers without location OR within 25km
-            if (provider.distance === null) return true;
-            return provider.distance <= 25;
-          })
-          .sort((a, b) => {
-            // Prioritize providers WITH distance over those without
-            if (a.distance !== null && b.distance === null) return -1;
-            if (a.distance === null && b.distance !== null) return 1;
-            
-            // Both have distance - apply smart sorting
-            if (a.distance !== null && b.distance !== null) {
-              if (a.distance <= 5 && b.distance <= 5) {
-                // Both within 5km - prioritize rating
-                return (b.average_rating || 0) - (a.average_rating || 0);
-              }
-              // Beyond 5km - prioritize distance
-              return a.distance - b.distance;
-            }
-            
-            // Both have NO distance - sort by rating only
-            return (b.average_rating || 0) - (a.average_rating || 0);
-          });
-      } else {
-        // No coordinates - sort by rating only
-        processedProviders.sort((a, b) => (b.average_rating || 0) - (a.average_rating || 0));
-      }
-
-      // Step 3: FALLBACK - If no top-rated providers, fetch lower-rated ones
-      if (processedProviders.length === 0) {
-        const { data: fallbackProviders, error: fallbackError } = await supabase
-          .from('service_providers')
-          .select(`
-            id,
-            business_name,
-            profile_photo_url,
-            experience_years,
-            average_rating,
-            total_reviews,
-            services_completed,
-            response_time_avg,
-            specializations,
-            badges,
-            latitude,
-            longitude,
-            city,
-            description,
-            provider_services!inner(service_id)
-          `)
-          .eq('status', 'approved')
-          .eq('provider_services.service_id', serviceId)
-          .eq('provider_services.is_active', true)
-          .gte('average_rating', 3.0)
-          .order('average_rating', { ascending: false });
-
-        if (fallbackError) throw fallbackError;
-
-        let fallbackProcessed = fallbackProviders || [];
-
-        // Apply same distance filtering and sorting
-        if (userCoordinates) {
-          fallbackProcessed = fallbackProcessed
-            .map(provider => ({
-              ...provider,
-              distance: provider.latitude && provider.longitude 
-                ? calculateDistance(
-                    userCoordinates.lat, 
-                    userCoordinates.lng, 
-                    provider.latitude, 
-                    provider.longitude
-                  )
-                : null
-            }))
-            .filter(provider => {
-              // Allow providers without location OR within 25km
-              if (provider.distance === null) return true;
-              return provider.distance <= 25;
-            })
-            .sort((a, b) => {
-              // Prioritize providers WITH distance
-              if (a.distance !== null && b.distance === null) return -1;
-              if (a.distance === null && b.distance !== null) return 1;
-              
-              // Both have distance - prioritize closest
-              if (a.distance !== null && b.distance !== null) {
-                return a.distance - b.distance;
-              }
-              
-              // Both have NO distance - sort by rating
-              return (b.average_rating || 0) - (a.average_rating || 0);
-            });
-        }
-
-        processedProviders = fallbackProcessed;
-      }
-
-      // Show top 5 providers
-      setProviders(processedProviders.slice(0, 5));
+      const match = matchProvidersForBooking(data ?? [], userCoordinates, calculateDistance);
+      setProviders(match.providers.map(({ distance, ...rest }) => (distance === null ? rest : { ...rest, distance })));
+      setBeyondNearbyRadius(match.beyondNearbyRadius);
     } catch (error) {
       console.error('Error fetching providers:', error);
       toast({ title: "Failed to load providers", variant: "destructive" });
@@ -356,10 +248,10 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
             </div>
             <div>
               <h3 className="text-2xl font-heading font-bold text-foreground mb-3">
-                No Providers Available in Your Area
+                No Providers Available for This Service Yet
               </h3>
               <p className="text-base font-body text-muted-foreground mb-6 max-w-md mx-auto">
-                We couldn't find any service providers within 25km of your location.
+                We don't have an approved service provider for this service yet.
               </p>
               
               {/* Admin Assignment Notice */}
@@ -392,17 +284,17 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
                   Contact our support team directly:
                 </p>
                 <div className="flex flex-col gap-2 text-sm">
-                  <a href="tel:+919876543210" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.phoneHref} className="flex items-center gap-2 text-primary hover:underline">
                     <Phone className="w-4 h-4" />
-                    <span>Call: +91 98765 43210</span>
+                    <span>Call: {CONTACT_INFO.phoneDisplay}</span>
                   </a>
-                  <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline">
                     <Users className="w-4 h-4" />
-                    <span>WhatsApp: +91 98765 43210</span>
+                    <span>WhatsApp: {CONTACT_INFO.phoneDisplay}</span>
                   </a>
-                  <a href="mailto:support@mangalman.in" className="flex items-center gap-2 text-primary hover:underline">
+                  <a href={CONTACT_INFO.emailHref} className="flex items-center gap-2 text-primary hover:underline">
                     <Mail className="w-4 h-4" />
-                    <span>Email: support@mangalman.in</span>
+                    <span>Email: {CONTACT_INFO.email}</span>
                   </a>
                 </div>
               </div>
@@ -534,6 +426,12 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
             <div className="flex-1 h-px bg-border"></div>
           </div>
 
+          {beyondNearbyRadius && (
+            <p className="text-sm font-body text-muted-foreground text-center max-w-2xl mx-auto mb-6">
+              No provider is within {NEARBY_RADIUS_KM}km of your address, so these are the nearest ones for this service.
+            </p>
+          )}
+
           {/* Provider Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {providers.map((provider) => (
@@ -563,7 +461,7 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
                     {/* Primary Badges: Distance & Rating */}
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {/* Distance Badge - Large & Prominent */}
-                      {provider.distance && (
+                      {provider.distance != null && (
                         <Badge 
                           variant={provider.distance <= 5 ? "default" : "secondary"} 
                           className="text-xs"
@@ -574,17 +472,19 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
                       )}
                       
                       {/* Rating Badge - Gold/Yellow */}
-                      {provider.average_rating && (
+                      {provider.average_rating != null && (provider.total_reviews ?? 0) > 0 ? (
                         <Badge 
                           className="text-xs bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-600"
                         >
                           <Star className="w-3 h-3 mr-1 fill-current" />
                           {provider.average_rating.toFixed(1)} ({provider.total_reviews})
                         </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-xs">New</Badge>
                       )}
                       
                       {/* Top Rated Badge */}
-                      {provider.average_rating && provider.average_rating >= 4.8 && (
+                      {provider.average_rating != null && provider.average_rating >= 4.8 && (
                         <Badge className="text-xs bg-amber-500 hover:bg-amber-600 text-white">
                           <Award className="w-3 h-3 mr-1" />
                           Top
@@ -597,21 +497,21 @@ const ProviderShowcase = ({ serviceId, userAddress, userCoordinates: passedCoord
                 {/* Middle Section: Key Stats */}
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
-                    {provider.experience_years && (
+                    {provider.experience_years != null && provider.experience_years > 0 && (
                       <div className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         <span>{provider.experience_years} years</span>
                       </div>
                     )}
                     
-                    {provider.services_completed && (
+                    {provider.services_completed != null && provider.services_completed > 0 && (
                       <div className="flex items-center gap-1">
                         <CheckCircle className="w-3.5 h-3.5" />
                         <span>{provider.services_completed} jobs</span>
                       </div>
                     )}
 
-                    {provider.response_time_avg && (
+                    {provider.response_time_avg != null && provider.response_time_avg > 0 && (
                       <div className="flex items-center gap-1">
                         <Zap className="w-3.5 h-3.5" />
                         <span>

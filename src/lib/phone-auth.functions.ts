@@ -7,7 +7,7 @@ import {
   findUserIdByPhone,
   generateOtp,
   isRealSmsEnabled,
-  sendPlainSms,
+  sendLoginOtp,
   storeOtp,
 } from "./sms.server";
 
@@ -53,11 +53,7 @@ export const sendPhoneOtp = createServerFn({ method: "POST" })
     if (demoMode) return { success: true, demoMode: true, otp };
 
     try {
-      const purpose = data.mode === "signin" ? "sign-in" : "verification";
-      await sendPlainSms(
-        phone,
-        `Your OTP for Mangal Hands ${purpose} is: ${otp}. Valid for 5 minutes. Do not share with anyone.`,
-      );
+      await sendLoginOtp(phone, otp);
     } catch {
       return { success: false, error: "Could not send OTP. Please try again." };
     }

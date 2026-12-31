@@ -1,100 +1,51 @@
 import { Button } from "@/components/ui/button";
-import { Search, Star, Shield, Clock } from "lucide-react";
+import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
 import { Link } from "@/lib/router-compat";
-import heroAsset from "@/assets/hero-mangal-hands.png.asset.json";
-const heroImage = heroAsset.url;
+import heroAsset from "@/assets/mangal-hero-diya.jpg.asset.json";
+import { CONTACT_INFO } from "@/lib/contact";
 
 const Hero = () => {
   return (
-    <section className="relative bg-linear-to-br from-surface to-background py-20 lg:py-32 overflow-hidden">
-      
-      <div className="container mx-auto px-4 relative">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left Content */}
-          <div className="text-center lg:text-left">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold text-foreground mb-6 leading-tight">
-              Trusted Home Services at Your{" "}
-              <span className="text-primary">Fingertips</span>
-            </h1>
-            
-            <p className="text-lg md:text-xl font-body text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0">
-              Connect with verified, ethical professionals for all your home service needs. 
-              From cleaning to repairs, we ensure quality service with values that matter.
+    <section aria-labelledby="home-intro-title" className="relative overflow-hidden bg-linear-to-br from-primary/5 via-surface to-background">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
+        <div className="grid items-center gap-8 md:grid-cols-12 md:gap-6 lg:gap-10">
+          <div className="min-w-0 md:col-span-7">
+            <p className="mb-5 flex items-center gap-3 font-body text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+              Tradition meets trust
+              <span aria-hidden="true" className="h-px w-12 bg-primary/40" />
             </p>
-
-            {/* Trust Indicators */}
-            <div className="flex flex-wrap justify-center lg:justify-start gap-6 mb-8">
-              <div className="flex items-center space-x-2">
-                <div className="p-2 bg-muted rounded-lg">
-                  <Shield className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <span className="font-body text-sm font-medium text-foreground">Verified Professionals</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="p-2 bg-muted rounded-lg">
-                  <Star className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <span className="font-body text-sm font-medium text-foreground">4.8+ Rating</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="p-2 bg-muted rounded-lg">
-                  <Clock className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <span className="font-body text-sm font-medium text-foreground">Same Day Service</span>
-              </div>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Link to="/book-service">
-                <Button 
-                  size="lg" 
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-body text-lg px-8 py-3 w-full sm:w-auto"
-                >
-                  Book Service Now
-                </Button>
-              </Link>
-              <a href="#services">
-                <Button 
-                  variant="outline" 
-                  size="lg"
-                  className="font-body text-lg px-8 py-3 w-full sm:w-auto"
-                >
-                  <Search className="w-5 h-5 mr-2" />
-                  Browse Services
-                </Button>
-              </a>
+            <h1 id="home-intro-title" className="max-w-2xl font-heading text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              Pooja and home projects,<br />
+              <span className="text-primary">done right.</span>
+            </h1>
+            <p className="mt-5 max-w-xl font-body text-base leading-relaxed text-muted-foreground sm:text-lg lg:text-xl">
+              One trusted partner for pooja, family occasions, Vastu and the spaces you call home.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button asChild size="lg" className="h-12 rounded-full px-6 font-body text-sm shadow-card">
+                <Link to="/book-service">
+                  <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+                  Book a Service
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="h-12 rounded-full bg-card px-6 font-body text-sm">
+                <a href={CONTACT_INFO.whatsappHref} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                  Chat on WhatsApp
+                </a>
+              </Button>
             </div>
           </div>
-
-          {/* Right Content - Hero Image */}
-          <div className="relative">
-            <div className="relative rounded-2xl overflow-hidden shadow-card">
-              <img 
-                src={heroImage} 
-                alt="Happy Mangal Hands service providers in branded orange t-shirts celebrating with balloons" 
-                className="w-full h-auto object-cover"
-              />
-              {/* Overlay Stats */}
-              <div className="absolute bottom-6 left-6 right-6">
-                <div className="bg-white/95 backdrop-blur-xs rounded-xl p-4 shadow-card">
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                      <div className="text-xl font-heading font-bold text-foreground">10K+</div>
-                      <div className="text-sm font-body text-muted-foreground">Happy Customers</div>
-                    </div>
-                    <div className="border-x border-border">
-                      <div className="text-xl font-heading font-bold text-primary">500+</div>
-                      <div className="text-sm font-body text-muted-foreground">Verified Providers</div>
-                    </div>
-                    <div>
-                      <div className="text-xl font-heading font-bold text-foreground">25+</div>
-                      <div className="text-sm font-body text-muted-foreground">Service Types</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="mx-auto w-full max-w-xs sm:max-w-md md:col-span-5 md:max-w-none">
+            <img
+              src={heroAsset.url}
+              alt="A glowing diya with marigold flowers and green leaves"
+              width={845}
+              height={460}
+              fetchPriority="high"
+              className="h-auto w-full object-contain [mask-image:radial-gradient(ellipse_75%_80%_at_50%_50%,black_50%,transparent_100%)]"
+            />
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { amountStillDue } from "@/lib/refunds";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,18 +42,37 @@ interface Booking {
   started_at?: string | null;
   completed_at?: string | null;
   total_amount?: number | null;
+  advance_amount?: number | null;
+  advance_paid_at?: string | null;
   payment_status?: string | null;
   payment_method?: string | null;
   payment_confirmed_at?: string | null;
   customer_rating?: number;
   customer_review?: string;
+  commission_amount?: number | null;
+  commission_status?: string | null;
 }
 
 interface ProviderBookingCardProps {
   booking: Booking;
   onUpdateStatus?: (bookingId: string, status: string) => void;
   onCompleteWithPayment?: (booking: Booking) => void;
+  onDecline?: (booking: Booking) => void;
+  /** Set when the wallet rules stop this provider from accepting new jobs. */
+  acceptBlockedReason?: string | null;
 }
+
+const commissionText = (booking: Booking): string => {
+  if (booking.commission_status === 'waived') return 'No commission on this job';
+  if (booking.commission_amount == null) return 'Commission: to be set by admin';
+  const amount = `₹${booking.commission_amount.toLocaleString('en-IN')}`;
+  return booking.commission_status === 'deducted'
+    ? `Commission charged: ${amount}`
+    : `Commission on completion: ${amount}`;
+};
+
+const formatAmount = (amount?: number | null) =>
+  amount != null ? `₹${amount.toLocaleString('en-IN')}` : 'To be confirmed';
 
 const getStatusConfig = (status: string) => {
   switch (status) {
@@ -94,7 +114,7 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment }: ProviderBookingCardProps) {
+export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPayment, onDecline, acceptBlockedReason }: ProviderBookingCardProps) {
   const [customerOpen, setCustomerOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -172,6 +192,10 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">{commissionText(booking)}</p>
+        {booking.status === 'assigned' && acceptBlockedReason && (
+          <p className="text-sm text-status-cancelled">Recharge your wallet to accept this job.</p>
+        )}
         {/* Action Buttons */}
         <div className="flex gap-2 flex-wrap">
           {booking.status === 'assigned' && (
@@ -179,6 +203,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
               <Button 
                 size="sm" 
                 onClick={() => onUpdateStatus?.(booking.id, 'accepted')}
+                disabled={Boolean(acceptBlockedReason)}
                 className="bg-status-accepted hover:bg-status-accepted/90"
               >
                 <CheckCircle2 className="w-4 h-4 mr-1" />
@@ -187,7 +212,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
               <Button 
                 size="sm" 
                 variant="outline"
-                onClick={() => onUpdateStatus?.(booking.id, 'cancelled')}
+                onClick={() => onDecline?.(booking)}
                 className="border-status-cancelled text-status-cancelled hover:bg-status-cancelled-bg"
               >
                 Decline
@@ -298,7 +323,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <span className="text-sm text-muted-foreground">Service Amount</span>
-                      <p className="text-lg font-bold text-foreground">₹{booking.total_amount || 50}</p>
+                      <p className="text-lg font-bold text-foreground">{formatAmount(booking.total_amount)}</p>
                     </div>
                     <div>
                       <span className="text-sm text-muted-foreground">Payment Method</span>
@@ -311,7 +336,7 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Payment Status</span>
                         <Badge 
-                          className={booking.payment_status === 'confirmed' 
+                          className={booking.payment_status === 'completed' 
                             ? 'bg-status-completed text-status-completed-bg' 
                             : 'bg-status-in-progress text-status-in-progress-bg'
                           }
@@ -328,11 +353,21 @@ export function ProviderBookingCard({ booking, onUpdateStatus, onCompleteWithPay
                   )}
                 </div>
 
+                {booking.status !== 'completed' && booking.status !== 'cancelled' && booking.payment_method === 'online' && booking.payment_status === 'completed' && (
+                  <div className="bg-muted rounded-lg p-3">
+                    <p className="text-sm text-foreground">
+                      Paid online by the customer. Do not collect cash — your earning is added to your wallet when you complete the job.
+                    </p>
+                  </div>
+                )}
+
                 {booking.payment_method === 'cash_on_delivery' && booking.status === 'in_progress' && (
                   <div className="bg-status-in-progress-bg border border-status-in-progress rounded-lg p-3">
                     <h5 className="font-medium text-status-in-progress mb-1">Cash Collection Instructions</h5>
                     <p className="text-sm text-status-in-progress">
-                      Collect ₹{booking.total_amount || 50} in cash from customer upon completion. 
+                      {booking.total_amount != null
+                        ? `Collect ${formatAmount(amountStillDue(booking))} in cash from customer upon completion. `
+                        : 'Collect the agreed amount in cash from customer upon completion. '}
                       Confirm payment received to complete the job.
                     </p>
                   </div>

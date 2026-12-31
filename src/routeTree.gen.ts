@@ -20,6 +20,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MangalmanRouteImport } from './routes/mangalman'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as PhoneAuthRouteImport } from './routes/phone-auth'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -82,6 +83,11 @@ const PhoneAuthRoute = PhoneAuthRouteImport.update({
   path: '/phone-auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/mangalman': typeof MangalmanRoute
   '/membership': typeof MembershipRoute
   '/phone-auth': typeof PhoneAuthRoute
+  '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/provider/register': typeof ProviderRegisterRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/mangalman': typeof MangalmanRoute
   '/membership': typeof MembershipRoute
   '/phone-auth': typeof PhoneAuthRoute
+  '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/provider/register': typeof ProviderRegisterRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/mangalman': typeof MangalmanRoute
   '/membership': typeof MembershipRoute
   '/phone-auth': typeof PhoneAuthRoute
+  '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/provider/register': typeof ProviderRegisterRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/mangalman'
     | '/membership'
     | '/phone-auth'
+    | '/profile'
     | '/reset-password'
     | '/blog/$slug'
     | '/provider/register'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/mangalman'
     | '/membership'
     | '/phone-auth'
+    | '/profile'
     | '/reset-password'
     | '/blog/$slug'
     | '/provider/register'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/mangalman'
     | '/membership'
     | '/phone-auth'
+    | '/profile'
     | '/reset-password'
     | '/blog/$slug'
     | '/provider/register'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   MangalmanRoute: typeof MangalmanRoute
   MembershipRoute: typeof MembershipRoute
   PhoneAuthRoute: typeof PhoneAuthRoute
+  ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   BlogSlugRoute: typeof BlogSlugRoute
   ProviderRegisterRoute: typeof ProviderRegisterRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PhoneAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   MangalmanRoute: MangalmanRoute,
   MembershipRoute: MembershipRoute,
   PhoneAuthRoute: PhoneAuthRoute,
+  ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   BlogSlugRoute: BlogSlugRoute,
   ProviderRegisterRoute: ProviderRegisterRoute,

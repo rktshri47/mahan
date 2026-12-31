@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          actor_role: string | null
+          amount: number | null
+          created_at: string
+          details: NonNullable<Json>
+          entity_id: string | null
+          entity_label: string | null
+          entity_table: string
+          id: string
+          section: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: string | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_label?: string | null
+          entity_table: string
+          id?: string
+          section: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: string | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          entity_id?: string | null
+          entity_label?: string | null
+          entity_table?: string
+          id?: string
+          section?: string
+        }
+        Relationships: []
+      }
       blog_categories: {
         Row: {
           created_at: string
@@ -367,6 +413,120 @@ export type Database = {
           },
         ]
       }
+      booking_refunds: {
+        Row: {
+          admin_notes: string | null
+          bank_amount: number
+          booking_id: string
+          cancelled_by: string
+          created_at: string
+          credit_amount: number
+          id: string
+          late: boolean
+          reason: string | null
+          reference: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          bank_amount?: number
+          booking_id: string
+          cancelled_by: string
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          late?: boolean
+          reason?: string | null
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          bank_amount?: number
+          booking_id?: string
+          cancelled_by?: string
+          created_at?: string
+          credit_amount?: number
+          id?: string
+          late?: boolean
+          reason?: string | null
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_refunds_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_reschedule_requests: {
+        Row: {
+          admin_notes: string | null
+          booking_id: string
+          created_at: string
+          id: string
+          new_date: string
+          new_time: string
+          note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          booking_id: string
+          created_at?: string
+          id?: string
+          new_date: string
+          new_time: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          booking_id?: string
+          created_at?: string
+          id?: string
+          new_date?: string
+          new_time?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_reschedule_requests_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -419,6 +579,14 @@ export type Database = {
           booking_date: string
           booking_reference: string
           booking_time: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          city: string | null
+          city_id: string | null
+          commission_amount: number | null
+          commission_deducted_at: string | null
+          commission_status: string
           completed_at: string | null
           completion_notes: string | null
           completion_photos: Json | null
@@ -435,6 +603,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_method: string | null
           payment_status: string | null
+          postal_code: string | null
           price_negotiation_completed: boolean | null
           price_negotiation_completed_at: string | null
           provider_id: string | null
@@ -442,6 +611,7 @@ export type Database = {
           service_type: string
           special_requirements: string | null
           started_at: string | null
+          state: string | null
           status: string
           sub_service_id: string | null
           total_amount: number | null
@@ -464,6 +634,14 @@ export type Database = {
           booking_date: string
           booking_reference?: string
           booking_time: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          city?: string | null
+          city_id?: string | null
+          commission_amount?: number | null
+          commission_deducted_at?: string | null
+          commission_status?: string
           completed_at?: string | null
           completion_notes?: string | null
           completion_photos?: Json | null
@@ -480,6 +658,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          postal_code?: string | null
           price_negotiation_completed?: boolean | null
           price_negotiation_completed_at?: string | null
           provider_id?: string | null
@@ -487,6 +666,7 @@ export type Database = {
           service_type: string
           special_requirements?: string | null
           started_at?: string | null
+          state?: string | null
           status?: string
           sub_service_id?: string | null
           total_amount?: number | null
@@ -508,6 +688,14 @@ export type Database = {
           booking_date?: string
           booking_reference?: string
           booking_time?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          city?: string | null
+          city_id?: string | null
+          commission_amount?: number | null
+          commission_deducted_at?: string | null
+          commission_status?: string
           completed_at?: string | null
           completion_notes?: string | null
           completion_photos?: Json | null
@@ -524,6 +712,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          postal_code?: string | null
           price_negotiation_completed?: boolean | null
           price_negotiation_completed_at?: string | null
           provider_id?: string | null
@@ -531,6 +720,7 @@ export type Database = {
           service_type?: string
           special_requirements?: string | null
           started_at?: string | null
+          state?: string | null
           status?: string
           sub_service_id?: string | null
           total_amount?: number | null
@@ -538,6 +728,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "service_cities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_provider_id_fkey"
             columns: ["provider_id"]
@@ -568,6 +765,79 @@ export type Database = {
           },
         ]
       }
+      customer_wallet_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          entry_type: string
+          id: string
+          notes: string | null
+          reference: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type: string
+          id?: string
+          notes?: string | null
+          reference?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          balance_before?: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type?: string
+          id?: string
+          notes?: string | null
+          reference?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_wallet_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -577,6 +847,7 @@ export type Database = {
           paid_at: string | null
           payment_method: string
           payment_status: string
+          purpose: string
           stripe_session_id: string | null
           transaction_id: string | null
           updated_at: string
@@ -590,6 +861,7 @@ export type Database = {
           paid_at?: string | null
           payment_method?: string
           payment_status?: string
+          purpose?: string
           stripe_session_id?: string | null
           transaction_id?: string | null
           updated_at?: string
@@ -602,6 +874,7 @@ export type Database = {
           paid_at?: string | null
           payment_method?: string
           payment_status?: string
+          purpose?: string
           stripe_session_id?: string | null
           transaction_id?: string | null
           updated_at?: string
@@ -641,6 +914,31 @@ export type Database = {
           expires_at?: string
           phone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          created_at: string
+          id: boolean
+          large_amount_limit: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          large_amount_limit?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          large_amount_limit?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -743,6 +1041,151 @@ export type Database = {
           },
         ]
       }
+      provider_kyc_documents: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          file_name: string
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          file_name?: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      provider_payout_accounts: {
+        Row: {
+          account_holder_name: string
+          account_number: string | null
+          admin_notes: string | null
+          bank_name: string | null
+          created_at: string
+          ifsc: string | null
+          provider_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          upi_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder_name: string
+          account_number?: string | null
+          admin_notes?: string | null
+          bank_name?: string | null
+          created_at?: string
+          ifsc?: string | null
+          provider_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Update: {
+          account_holder_name?: string
+          account_number?: string | null
+          admin_notes?: string | null
+          bank_name?: string | null
+          created_at?: string
+          ifsc?: string | null
+          provider_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_payout_accounts_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: true
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_recommendations: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          provider_id: string
+          recommendation: string
+          recommended_by: string
+          recommender_name: string | null
+          recommender_role: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          provider_id: string
+          recommendation: string
+          recommended_by: string
+          recommender_name?: string | null
+          recommender_role?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          provider_id?: string
+          recommendation?: string
+          recommended_by?: string
+          recommender_name?: string | null
+          recommender_role?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_recommendations_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_service_areas: {
         Row: {
           area_name: string
@@ -828,6 +1271,91 @@ export type Database = {
           },
         ]
       }
+      provider_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          last_transaction_at: string | null
+          min_balance_override: number | null
+          provider_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          created_at?: string
+          last_transaction_at?: string | null
+          min_balance_override?: number | null
+          provider_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          last_transaction_at?: string | null
+          min_balance_override?: number | null
+          provider_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_wallets_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: true
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_categories: {
+        Row: {
+          created_at: string
+          description: string
+          display_order: number
+          icon: string
+          id: string
+          is_active: boolean
+          is_featured: boolean
+          note: string | null
+          slug: string
+          theme: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          note?: string | null
+          slug: string
+          theme?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          note?: string | null
+          slug?: string
+          theme?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_category_charges: {
         Row: {
           booking_charge: number
@@ -867,8 +1395,40 @@ export type Database = {
           },
         ]
       }
+      service_cities: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          state: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          state?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_providers: {
         Row: {
+          accepting_jobs: boolean
           address: string | null
           application_date: string
           approved_by: string | null
@@ -896,6 +1456,7 @@ export type Database = {
           specializations: Json | null
           state: string | null
           status: string
+          terms_accepted_at: string | null
           total_reviews: number | null
           updated_at: string
           user_id: string
@@ -903,6 +1464,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepting_jobs?: boolean
           address?: string | null
           application_date?: string
           approved_by?: string | null
@@ -930,12 +1492,14 @@ export type Database = {
           specializations?: Json | null
           state?: string | null
           status?: string
+          terms_accepted_at?: string | null
           total_reviews?: number | null
           updated_at?: string
           user_id: string
           verification_notes?: string | null
         }
         Update: {
+          accepting_jobs?: boolean
           address?: string | null
           application_date?: string
           approved_by?: string | null
@@ -963,6 +1527,7 @@ export type Database = {
           specializations?: Json | null
           state?: string | null
           status?: string
+          terms_accepted_at?: string | null
           total_reviews?: number | null
           updated_at?: string
           user_id?: string
@@ -972,41 +1537,139 @@ export type Database = {
       }
       services: {
         Row: {
+          category_id: string | null
           created_at: string
           description: string
+          display_order: number
           icon: string
           id: string
           is_active: boolean
           is_popular: boolean | null
           name: string
           price_range: string
+          tagline: string | null
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
           created_at?: string
           description: string
+          display_order?: number
           icon: string
           id?: string
           is_active?: boolean
           is_popular?: boolean | null
           name: string
           price_range: string
+          tagline?: string | null
           title: string
           updated_at?: string
         }
         Update: {
+          category_id?: string | null
           created_at?: string
           description?: string
+          display_order?: number
           icon?: string
           id?: string
           is_active?: boolean
           is_popular?: boolean | null
           name?: string
           price_range?: string
+          tagline?: string | null
           title?: string
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_assignments: {
+        Row: {
+          category_id: string | null
+          city_id: string | null
+          created_at: string
+          id: string
+          state: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          state?: string | null
+          user_id: string
+        }
+        Update: {
+          category_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          state?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_assignments_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_assignments_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "service_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      staff_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          is_active: boolean
+          notes: string | null
+          staff_role: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          is_active?: boolean
+          notes?: string | null
+          staff_role: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          is_active?: boolean
+          notes?: string | null
+          staff_role?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1181,6 +1844,235 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          entry_type: string
+          id: string
+          notes: string | null
+          provider_id: string
+          reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          balance_before: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type: string
+          id?: string
+          notes?: string | null
+          provider_id: string
+          reference?: string | null
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          balance_before?: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          entry_type?: string
+          id?: string
+          notes?: string | null
+          provider_id?: string
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_ledger_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_payout_requests: {
+        Row: {
+          account_number: string | null
+          admin_notes: string | null
+          amount: number
+          bank_name: string | null
+          created_at: string
+          id: string
+          ifsc: string | null
+          ledger_entry_id: string | null
+          payee_name: string
+          payout_method: string
+          provider_id: string
+          reference: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          upi_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_number?: string | null
+          admin_notes?: string | null
+          amount: number
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          ledger_entry_id?: string | null
+          payee_name: string
+          payout_method: string
+          provider_id: string
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          admin_notes?: string | null
+          amount?: number
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          ifsc?: string | null
+          ledger_entry_id?: string | null
+          payee_name?: string
+          payout_method?: string
+          provider_id?: string
+          reference?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          upi_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_payout_requests_ledger_entry_id_fkey"
+            columns: ["ledger_entry_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_payout_requests_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_recharge_requests: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          created_at: string
+          id: string
+          ledger_entry_id: string | null
+          provider_id: string
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          created_at?: string
+          id?: string
+          ledger_entry_id?: string | null
+          provider_id: string
+          reference: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          ledger_entry_id?: string | null
+          provider_id?: string
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_recharge_requests_ledger_entry_id_fkey"
+            columns: ["ledger_entry_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_recharge_requests_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_settings: {
+        Row: {
+          created_at: string
+          default_commission: number
+          demo_payments_enabled: boolean
+          id: boolean
+          min_balance: number
+          recharge_payee_name: string | null
+          recharge_upi_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          default_commission?: number
+          demo_payments_enabled?: boolean
+          id?: boolean
+          min_balance?: number
+          recharge_payee_name?: string | null
+          recharge_upi_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          default_commission?: number
+          demo_payments_enabled?: boolean
+          id?: boolean
+          min_balance?: number
+          recharge_payee_name?: string | null
+          recharge_upi_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       available_sub_services: {
@@ -1213,14 +2105,164 @@ export type Database = {
       }
     }
     Functions: {
+      admin_adjust_customer_credit: {
+        Args: {
+          p_amount: number
+          p_entry_type: string
+          p_notes: string
+          p_user_id: string
+        }
+        Returns: number
+      }
+      admin_adjust_wallet: {
+        Args: {
+          p_amount: number
+          p_entry_type: string
+          p_notes: string
+          p_provider_id: string
+          p_reference: string
+        }
+        Returns: number
+      }
+      admin_assign_provider: {
+        Args: { p_booking_id: string; p_provider_id: string }
+        Returns: boolean
+      }
+      admin_cancel_booking: {
+        Args: { p_booking_id: string; p_reason: string; p_to_credit: boolean }
+        Returns: boolean
+      }
+      admin_find_customers: {
+        Args: { p_search: string }
+        Returns: {
+          credit_balance: number
+          customer_id: string
+          email: string
+          full_name: string
+          phone: string
+        }[]
+      }
+      admin_provider_assignment_options: {
+        Args: { p_booking_id: string }
+        Returns: {
+          block_reason: string
+          business_name: string
+          provider_id: string
+        }[]
+      }
+      admin_review_payout: {
+        Args: {
+          p_notes?: string
+          p_paid: boolean
+          p_reference?: string
+          p_request_id: string
+        }
+        Returns: boolean
+      }
+      admin_review_payout_account: {
+        Args: { p_notes?: string; p_provider_id: string; p_verified: boolean }
+        Returns: boolean
+      }
+      admin_review_provider: {
+        Args: { p_notes?: string; p_provider_id: string; p_status: string }
+        Returns: boolean
+      }
+      admin_review_provider_document: {
+        Args: { p_document_id: string; p_notes?: string; p_verified: boolean }
+        Returns: boolean
+      }
+      admin_review_recharge: {
+        Args: { p_approve: boolean; p_notes: string; p_request_id: string }
+        Returns: boolean
+      }
+      admin_review_refund: {
+        Args: {
+          p_approve: boolean
+          p_notes?: string
+          p_reference?: string
+          p_refund_id: string
+        }
+        Returns: boolean
+      }
+      admin_review_reschedule: {
+        Args: { p_approve: boolean; p_notes?: string; p_request_id: string }
+        Returns: boolean
+      }
+      admin_set_booking_advance: {
+        Args: { p_amount: number; p_booking_id: string }
+        Returns: boolean
+      }
+      admin_set_booking_amount: {
+        Args: { p_amount: number; p_booking_id: string }
+        Returns: boolean
+      }
+      admin_set_booking_commission: {
+        Args: { p_amount: number; p_booking_id: string; p_waive: boolean }
+        Returns: string
+      }
+      admin_set_wallet_rules: {
+        Args: {
+          p_frozen?: boolean
+          p_min_balance_override?: number
+          p_provider_id: string
+        }
+        Returns: boolean
+      }
+      booking_open_refund: {
+        Args: {
+          p_booking_id: string
+          p_by: string
+          p_late: boolean
+          p_reason: string
+          p_to_credit: boolean
+          p_user_id: string
+        }
+        Returns: string
+      }
+      booking_slot_times: { Args: { p_time: string }; Returns: string[] }
+      booking_start_at: {
+        Args: { p_date: string; p_time: string }
+        Returns: string
+      }
       confirm_payment_and_complete_booking: {
         Args: { booking_id: string; provider_user_id: string }
         Returns: boolean
+      }
+      current_staff_role: { Args: Record<PropertyKey, never>; Returns: string }
+      customer_cancel_booking: {
+        Args: { p_booking_id: string; p_reason: string; p_to_credit: boolean }
+        Returns: Json
+      }
+      customer_pay_booking: {
+        Args: { p_booking_id: string; p_kind: string; p_use_credit: boolean }
+        Returns: Json
+      }
+      customer_request_reschedule: {
+        Args: {
+          p_booking_id: string
+          p_date: string
+          p_note: string
+          p_time: string
+        }
+        Returns: string
+      }
+      customer_wallet_post_entry: {
+        Args: {
+          p_amount: number
+          p_booking_id: string
+          p_created_by: string
+          p_entry_type: string
+          p_notes: string
+          p_reference: string
+          p_user_id: string
+        }
+        Returns: string
       }
       generate_bill_number: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_admin_analytics: { Args: Record<PropertyKey, never>; Returns: Json }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
@@ -1232,7 +2274,154 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_demo_payment_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_user_pro_member: { Args: { _user_id: string }; Returns: boolean }
+      provider_assignment_reason: {
+        Args: { p_booking_id: string; p_provider_id: string }
+        Returns: string
+      }
+      provider_cancel_payout: {
+        Args: { p_request_id: string }
+        Returns: boolean
+      }
+      provider_decline_booking: {
+        Args: { p_booking_id: string; p_reason: string }
+        Returns: boolean
+      }
+      provider_request_payout: {
+        Args: { p_amount: number; p_method: string }
+        Returns: string
+      }
+      resubmit_provider_application: {
+        Args: { p_provider_id: string }
+        Returns: boolean
+      }
+      save_provider_payout_account: {
+        Args: {
+          p_account_holder_name: string
+          p_account_number: string
+          p_bank_name: string
+          p_ifsc: string
+          p_upi_id: string
+        }
+        Returns: boolean
+      }
+      save_provider_schedule: {
+        Args: { p_accepting: boolean; p_provider_id: string; p_schedule: Json }
+        Returns: boolean
+      }
+      save_provider_services: {
+        Args: { p_provider_id: string; p_service_ids: string[] }
+        Returns: boolean
+      }
+      set_large_amount_limit: { Args: { p_amount: number }; Returns: boolean }
+      staff_area_match: {
+        Args: {
+          p_category_ids: string[]
+          p_city: string
+          p_city_id: string
+          p_state: string
+        }
+        Returns: boolean
+      }
+      staff_can: { Args: { p_cap: string }; Returns: boolean }
+      staff_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assignments: Json
+          created_at: string
+          email: string
+          full_name: string
+          is_active: boolean
+          notes: string
+          phone: string
+          staff_role: string
+          user_id: string
+        }[]
+      }
+      staff_finance_ok: { Args: { p_amount: number }; Returns: boolean }
+      staff_find_users: {
+        Args: { p_search: string }
+        Returns: {
+          email: string
+          full_name: string
+          phone: string
+          staff_role: string
+          user_id: string
+        }[]
+      }
+      staff_may_booking: {
+        Args: { p_booking_id: string; p_cap: string }
+        Returns: boolean
+      }
+      staff_recommend_provider: {
+        Args: {
+          p_note?: string
+          p_provider_id: string
+          p_recommendation: string
+        }
+        Returns: string
+      }
+      staff_remove_member: { Args: { p_user_id: string }; Returns: boolean }
+      staff_save_member: {
+        Args: {
+          p_active: boolean
+          p_assignments: Json
+          p_notes: string
+          p_role: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      staff_sees_booking: {
+        Args: {
+          p_city: string
+          p_city_id: string
+          p_service_id: string
+          p_state: string
+        }
+        Returns: boolean
+      }
+      staff_sees_provider: {
+        Args: { p_city: string; p_provider_id: string; p_state: string }
+        Returns: boolean
+      }
+      submit_provider_application: {
+        Args: { p_profile: Json; p_services: string[]; p_terms: boolean }
+        Returns: string
+      }
+      wallet_accept_block_reason: {
+        Args: { p_provider_id: string }
+        Returns: string
+      }
+      wallet_post_entry: {
+        Args: {
+          p_amount: number
+          p_booking_id: string
+          p_created_by: string
+          p_entry_type: string
+          p_notes: string
+          p_provider_id: string
+          p_reference: string
+        }
+        Returns: string
+      }
+      write_activity: {
+        Args: {
+          p_action: string
+          p_amount: number
+          p_details: Json
+          p_entity_id: string
+          p_label: string
+          p_section: string
+          p_table: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "customer" | "provider" | "admin"
