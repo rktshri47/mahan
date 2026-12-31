@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeIndianPhone } from "./phone";
-import { sendPlainSms, sendTemplateSms } from "./sms.server";
+import { sendTemplateSms } from "./sms.server";
 
 const bookingSmsSchema = z.object({
   phone: z.string().min(10).max(20),
@@ -24,22 +24,12 @@ export const sendBookingSms = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
     const phone = normalizeIndianPhone(data.phone);
     if (!phone) return { success: false, error: "Invalid phone number format" };
-    if (!process.env["MSG91_API_KEY"] || !process.env["MSG91_SENDER_ID"]) {
+    if (!process.env["UDC_MSG91_API_KEY"] || !process.env["MSG91_TEMPLATE_ID"]) {
       return { success: false, error: "SMS service not configured properly" };
     }
 
-    let message: string;
-    if (data.type === "confirmation") {
-      message = `Hi ${data.customerName}, your booking is confirmed! \nReference: ${data.bookingReference}\nService: ${data.serviceType}\nDate & Time: ${data.bookingDate} at ${data.bookingTime}\nAddress: ${data.address}\nWe'll notify you once a provider is assigned. Thanks for choosing our service!`;
-    } else if (data.type === "provider_assigned") {
-      message = `Hi ${data.customerName}, great news! Provider ${data.providerName ?? ""} has been assigned to your booking ${data.bookingReference} for ${data.serviceType} on ${data.bookingDate} at ${data.bookingTime}. They will contact you soon.`;
-    } else {
-      message = `Hi ${data.customerName}, your booking ${data.bookingReference} status has been updated to: ${data.status ?? ""}. Service: ${data.serviceType} on ${data.bookingDate}. Contact us for any queries.`;
-    }
-
     try {
-      if (process.env["MSG91_TEMPLATE_ID"]) {
-        await sendTemplateSms(phone, {
+      await sendTemplateSms(phone, {
           var1: data.customerName,
           var2: data.bookingReference,
           var3: data.serviceType,
@@ -48,10 +38,7 @@ export const sendBookingSms = createServerFn({ method: "POST" })
           var6: data.address,
           var7: data.providerName ?? "",
           var8: data.status ?? "",
-        });
-      } else {
-        await sendPlainSms(phone, message);
-      }
+      });
       return { success: true };
     } catch {
       return { success: false, error: "SMS could not be sent" };

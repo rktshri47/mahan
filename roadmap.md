@@ -1,4 +1,7 @@
 # Current work
+- [x] MSG91 securely connected; OTP template saved and server OTP sending uses the MSG91 OTP API through the connector.
+- [ ] Enable real SMS and check OTP delivery/login — waiting for owner permission; no SMS or tests sent/run.
+- [ ] Booking SMS template mapping — waiting for approved template text, variable names and template ID from the owner.
 - [x] Removed the 12 identified legacy demo providers; real provider and five bookings preserved.
 - [x] Optional private KYC upload, later admin review, and contact email cleanup.
 - [x] Atomic application/resubmission, admin review reasons, approval-only provider role and readiness checklist.
