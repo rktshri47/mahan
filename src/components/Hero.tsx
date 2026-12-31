@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
 import { Link } from "@/lib/router-compat";
-import heroAsset from "@/assets/mangal-hero-diya.png.asset.json";
+import heroAsset from "@/assets/hero-diya-marigold.jpg.asset.json";
 import { CONTACT_INFO } from "@/lib/contact";
 
 const Hero = () => {
@@ -41,8 +41,8 @@ const Hero = () => {
             <img
               src={heroAsset.url}
               alt="A glowing diya with marigold flowers and green leaves"
-              width={1701}
-              height={925}
+              width={845}
+              height={460}
               fetchPriority="high"
               className="h-auto w-full object-contain [mask-image:radial-gradient(ellipse_75%_80%_at_50%_50%,black_50%,transparent_100%)]"
             />
