@@ -9,7 +9,7 @@ import { ProviderKycDocuments } from '@/components/ProviderKycDocuments';
 import { toast } from 'sonner';
 import { visibleEmail } from '@/lib/profile';
 
-export function AdminProviderReview({ providerId, status, onClose, onSaved }: { providerId: string; status: string; onClose: () => void; onSaved: () => void }) {
+export function AdminProviderReview({ providerId, status, onClose, onSaved, readOnly = false }: { providerId: string; status: string; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const { data, isPending, error, refetch } = useQuery({ queryKey: ['admin-provider-review', providerId], staleTime: 0, queryFn: async () => {
@@ -31,7 +31,7 @@ export function AdminProviderReview({ providerId, status, onClose, onSaved }: { 
     } catch (err) { toast.error(err && typeof err === 'object' && 'message' in err && typeof err.message === 'string' ? err.message : 'Could not review this provider.'); }
     finally { setBusy(false); }
   };
-  return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Review provider · {status}</DialogTitle><DialogDescription>Review contact, photo, location and services. KYC is optional; wallet and availability are checked separately before assigning work.</DialogDescription></DialogHeader>
+  return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{readOnly ? 'Provider application' : `Review provider · ${status}`}</DialogTitle><DialogDescription>{readOnly ? 'Contact, photo, location, services and documents. Approval is given by headquarters.' : 'Review contact, photo, location and services. KYC is optional; wallet and availability are checked separately before assigning work.'}</DialogDescription></DialogHeader>
     {isPending ? <p>Loading application...</p> : error ? <p className="text-destructive">Could not load application. <Button variant="link" onClick={() => refetch()}>Retry</Button></p> : data && <div className="space-y-4"><h3 className="font-semibold">{data.profile.business_name}</h3>
       <dl className="text-sm space-y-2 break-words">
         <div><dt className="text-muted-foreground">Contact</dt><dd>{data.profile.contact_phone} · {visibleEmail(data.profile.contact_email) ?? 'Contact email needed'}</dd></div>
@@ -41,9 +41,9 @@ export function AdminProviderReview({ providerId, status, onClose, onSaved }: { 
       </dl>
       <ul className="space-y-1 text-sm">{profileChecks.map(c => <li key={c.label}>{c.done ? '✓' : '○'} {c.label}</li>)}</ul>
       {data.profile.verification_notes && <p className="text-sm">Previous review: {data.profile.verification_notes}</p>}
-      <ProviderKycDocuments userId={data.profile.user_id} admin />
+      <ProviderKycDocuments userId={data.profile.user_id} admin={!readOnly} viewOnly={readOnly} />
     </div>}
-    <Textarea aria-label="Provider review reason" placeholder={reviewNeedsReason(status) ? 'Reason (required)' : 'Review note (optional)'} value={notes} onChange={e => setNotes(e.target.value)} />
-    <DialogFooter><Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button><Button disabled={busy || isPending || !!error || (status === 'approved' && profileChecks.some(c => !c.done))} onClick={save}>{busy ? 'Saving...' : `Confirm ${status}`}</Button></DialogFooter>
+    {!readOnly && <Textarea aria-label="Provider review reason" placeholder={reviewNeedsReason(status) ? 'Reason (required)' : 'Review note (optional)'} value={notes} onChange={e => setNotes(e.target.value)} />}
+    <DialogFooter><Button variant="outline" disabled={busy} onClick={onClose}>{readOnly ? 'Close' : 'Cancel'}</Button>{!readOnly && <Button disabled={busy || isPending || !!error || (status === 'approved' && profileChecks.some(c => !c.done))} onClick={save}>{busy ? 'Saving...' : `Confirm ${status}`}</Button>}</DialogFooter>
   </DialogContent></Dialog>;
 }

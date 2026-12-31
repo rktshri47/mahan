@@ -113,6 +113,13 @@
       "when": 1798684133215,
       "tag": "0015_staff_roles_settings_activity_record",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798684930165,
+      "tag": "0016_staff_limited_access",
+      "breakpoints": true
     }
   ]
 }

@@ -208,3 +208,76 @@ export const largeAmountLimitQuery = queryOptions({
     return data?.large_amount_limit ?? null;
   },
 });
+
+/** What a staff member may do. The database decides; this mirrors it so the dashboard shows only what will work. */
+export type StaffCapability =
+  | "bookings_view"
+  | "bookings_assign"
+  | "bookings_pricing"
+  | "bookings_change"
+  | "providers_view"
+  | "providers_review"
+  | "kyc_view"
+  | "finance";
+
+const LIMITED_ROLE_CAPABILITIES: Partial<Record<StaffRole, StaffCapability[]>> = {
+  operations_manager: ["bookings_view", "bookings_assign", "bookings_pricing", "bookings_change", "providers_view", "providers_review", "kyc_view"],
+  finance_manager: ["bookings_view", "providers_view", "finance"],
+  support_manager: ["bookings_view", "bookings_change", "providers_view"],
+  state_manager: ["bookings_view", "bookings_assign", "bookings_pricing", "bookings_change", "providers_view", "kyc_view"],
+  city_manager: ["bookings_view", "bookings_assign", "bookings_change", "providers_view", "kyc_view"],
+};
+
+export function staffCan(role: string | null | undefined, capability: StaffCapability): boolean {
+  if (hasFullDashboard(role)) return true;
+  const known = roleInfo(role)?.value;
+  if (!known) return false;
+  return (LIMITED_ROLE_CAPABILITIES[known] ?? []).includes(capability);
+}
+
+const FULL_DASHBOARD_SECTIONS = [
+  "overview", "providers", "bookings", "users", "services", "charges", "wallets", "blog", "analytics", "notifications", "settings",
+];
+
+/** The dashboard sections a role opens, in menu order. */
+export function dashboardSections(role: string | null | undefined): string[] {
+  if (hasFullDashboard(role)) return [...FULL_DASHBOARD_SECTIONS];
+  if (!roleInfo(role)) return [];
+  const sections = ["overview"];
+  if (staffCan(role, "providers_view")) sections.push("providers");
+  if (staffCan(role, "bookings_view")) sections.push("bookings");
+  if (staffCan(role, "bookings_change")) sections.push("reschedules");
+  if (staffCan(role, "finance")) sections.push("wallets");
+  return sections;
+}
+
+/** review = approve or reject; kyc = read the application and documents; view = profile only. */
+export function providerAccess(role: string | null | undefined): "review" | "kyc" | "view" {
+  if (staffCan(role, "providers_review")) return "review";
+  if (staffCan(role, "kyc_view")) return "kyc";
+  return "view";
+}
+
+/** The places and categories a State/Zone or City Manager looks after. */
+export const myAreasQuery = (userId: string | undefined, enabled: boolean) =>
+  queryOptions({
+    queryKey: ["staff", "my-areas", userId ?? null],
+    queryFn: async (): Promise<StaffAreaRow[]> => {
+      if (!userId) return [];
+      const { data, error } = await supabase
+        .from("staff_assignments")
+        .select("city_id, state, category_id, service_cities(name), service_categories(title)")
+        .eq("user_id", userId)
+        .order("id");
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        city_id: row.city_id,
+        state: row.state,
+        category_id: row.category_id,
+        city_name: row.service_cities?.name ?? null,
+        category_title: row.service_categories?.title ?? null,
+      }));
+    },
+    enabled: Boolean(userId) && enabled,
+    staleTime: 60 * 1000,
+  });

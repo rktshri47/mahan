@@ -2265,6 +2265,16 @@ export type Database = {
         Returns: boolean
       }
       set_large_amount_limit: { Args: { p_amount: number }; Returns: boolean }
+      staff_area_match: {
+        Args: {
+          p_category_ids: string[]
+          p_city: string
+          p_city_id: string
+          p_state: string
+        }
+        Returns: boolean
+      }
+      staff_can: { Args: { p_cap: string }; Returns: boolean }
       staff_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2279,6 +2289,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      staff_finance_ok: { Args: { p_amount: number }; Returns: boolean }
       staff_find_users: {
         Args: { p_search: string }
         Returns: {
@@ -2289,6 +2300,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      staff_may_booking: {
+        Args: { p_booking_id: string; p_cap: string }
+        Returns: boolean
+      }
       staff_remove_member: { Args: { p_user_id: string }; Returns: boolean }
       staff_save_member: {
         Args: {
@@ -2298,6 +2313,19 @@ export type Database = {
           p_role: string
           p_user_id: string
         }
+        Returns: boolean
+      }
+      staff_sees_booking: {
+        Args: {
+          p_city: string
+          p_city_id: string
+          p_service_id: string
+          p_state: string
+        }
+        Returns: boolean
+      }
+      staff_sees_provider: {
+        Args: { p_city: string; p_provider_id: string; p_state: string }
         Returns: boolean
       }
       submit_provider_application: {

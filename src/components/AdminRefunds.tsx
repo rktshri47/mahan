@@ -52,7 +52,8 @@ const formatDay = (value: string) =>
   new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 /** Refund requests, reschedule requests and customer credit for the admin. */
-export function AdminRefunds() {
+export function AdminRefunds({ only }: { only?: "reschedules" }) {
+  const reschedulesOnly = only === "reschedules";
   const [refunds, setRefunds] = useState<RefundRow[]>([]);
   const [cancelCounts, setCancelCounts] = useState<Record<string, number>>({});
   const [reschedules, setReschedules] = useState<RescheduleRow[]>([]);
@@ -219,7 +220,7 @@ export function AdminRefunds() {
 
   return (
     <>
-      <Card>
+      {!reschedulesOnly && <Card>
         <CardHeader>
           <CardTitle>Refund requests</CardTitle>
           <CardDescription>
@@ -270,15 +271,16 @@ export function AdminRefunds() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      {reschedules.length > 0 && (
+      {(reschedulesOnly || reschedules.length > 0) && (
         <Card>
           <CardHeader>
             <CardTitle>Reschedule requests</CardTitle>
             <CardDescription>If the provider had already accepted, they must accept the new time again.</CardDescription>
           </CardHeader>
           <CardContent>
+            {reschedules.length === 0 && <p className="text-sm text-muted-foreground">No requests waiting.</p>}
             <div className="divide-y">
               {reschedules.map((request) => (
                 <div key={request.id} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -303,7 +305,7 @@ export function AdminRefunds() {
         </Card>
       )}
 
-      <Card>
+      {!reschedulesOnly && <Card>
         <CardHeader>
           <CardTitle>Customer credit</CardTitle>
           <CardDescription>Find a customer to see or adjust their Mangal Hands Credit.</CardDescription>
@@ -343,7 +345,7 @@ export function AdminRefunds() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       <Dialog open={reviewing !== null} onOpenChange={(open) => { if (!open) setReviewing(null); }}>
         <DialogContent>

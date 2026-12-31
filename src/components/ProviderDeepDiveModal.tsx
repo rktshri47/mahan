@@ -85,6 +85,7 @@ interface ProviderDeepDiveModalProps {
   onClose: () => void;
   onUpdateStatus: (providerId: string, status: string) => void;
   stats: ProviderStats;
+  canReview?: boolean;
 }
 
 export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
@@ -92,7 +93,8 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
   isOpen,
   onClose,
   onUpdateStatus,
-  stats
+  stats,
+  canReview = true
 }) => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [availability, setAvailability] = useState<ProviderAvailability[]>([]);
@@ -314,8 +316,8 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
             )}
 
             {/* Action Buttons */}
-            <Separator />
-            <div className="flex gap-2 flex-wrap">
+            {canReview && <Separator />}
+            {canReview && <div className="flex gap-2 flex-wrap">
               {provider.status === 'pending' && (
                 <>
                   <Button
@@ -366,7 +368,7 @@ export const ProviderDeepDiveModal: React.FC<ProviderDeepDiveModalProps> = ({
                   Review Again
                 </Button>
               )}
-            </div>
+            </div>}
           </TabsContent>
 
           <TabsContent value="services" className="mt-6">

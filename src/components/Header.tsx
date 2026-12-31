@@ -9,6 +9,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useMembership } from "@/hooks/useMembership";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { hasFullDashboard, staffRoleLabel, staffRoleQuery } from "@/lib/staff";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +25,9 @@ const Header = () => {
   const { user, signOut } = useAuth();
   const { role, hasRole, loading: roleLoading } = useUserRole();
   const { isPro } = useMembership();
+  const { data: staffRole } = useQuery(staffRoleQuery(user?.id));
+  // Staff with a limited role open the same dashboard, cut down to their work.
+  const limitedStaff = !!staffRole && !hasFullDashboard(staffRole) && !hasRole('admin');
   const { toast } = useToast();
 
   const handleSignOut = async () => {
@@ -108,6 +113,14 @@ const Header = () => {
                            <Link to="/admin" className="flex items-center">
                              <Users className="w-4 h-4 mr-2" />
                              Admin Dashboard
+                           </Link>
+                         </DropdownMenuItem>
+                       )}
+                       {limitedStaff && (
+                         <DropdownMenuItem asChild className="font-body cursor-pointer">
+                           <Link to="/admin" className="flex items-center">
+                             <Users className="w-4 h-4 mr-2" />
+                             {staffRoleLabel(staffRole)} Dashboard
                            </Link>
                          </DropdownMenuItem>
                        )}
@@ -208,6 +221,14 @@ const Header = () => {
                          <Button variant="ghost" className="font-body justify-start w-full">
                            <Users className="w-4 h-4 mr-2" />
                            Admin Dashboard
+                         </Button>
+                       </Link>
+                     )}
+                     {limitedStaff && (
+                       <Link to="/admin" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                         <Button variant="ghost" className="font-body justify-start w-full">
+                           <Users className="w-4 h-4 mr-2" />
+                           {staffRoleLabel(staffRole)} Dashboard
                          </Button>
                        </Link>
                      )}

@@ -44,12 +44,15 @@ interface AdminProviderCardProps {
   provider: Provider;
   onUpdateStatus: (providerId: string, status: string) => void;
   stats: ProviderStats;
+  /** review = approve or reject; kyc = read the application and documents; view = profile only. */
+  access?: 'review' | 'kyc' | 'view';
 }
 
 export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
   provider,
   onUpdateStatus,
-  stats
+  stats,
+  access = 'review'
 }) => {
   const [showDeepDive, setShowDeepDive] = useState(false);
   const getStatusConfig = (status: string) => {
@@ -163,8 +166,12 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
             View Complete Profile
           </Button>
           
-          <Button size="sm" variant="outline" className="w-full" onClick={() => onUpdateStatus(provider.id, provider.status)}>Review application & KYC</Button>
-          <div className="flex gap-2">
+          {access !== 'view' && (
+            <Button size="sm" variant="outline" className="w-full" onClick={() => onUpdateStatus(provider.id, provider.status)}>
+              {access === 'review' ? 'Review application & KYC' : 'View application & KYC'}
+            </Button>
+          )}
+          {access === 'review' && <div className="flex gap-2">
             {provider.status === 'pending' && (
               <>
                 <Button
@@ -209,7 +216,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
                 Review Again
               </Button>
             )}
-          </div>
+          </div>}
         </div>
       </CardContent>
 
@@ -220,6 +227,7 @@ export const AdminProviderCard: React.FC<AdminProviderCardProps> = ({
         onClose={() => setShowDeepDive(false)}
         onUpdateStatus={onUpdateStatus}
         stats={stats}
+        canReview={access === 'review'}
       />
     </Card>
   );

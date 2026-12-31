@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
-export function ProviderKycDocuments({ userId, admin = false }: { userId: string; admin?: boolean }) {
+export function ProviderKycDocuments({ userId, admin = false, viewOnly = false }: { userId: string; admin?: boolean; viewOnly?: boolean }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -68,14 +68,14 @@ export function ProviderKycDocuments({ userId, admin = false }: { userId: string
       <p className="text-sm text-muted-foreground">Join without documents and upload them later. Only you and admins can access these files.</p></div>
     {isPending && <p className="text-sm">Loading documents...</p>}
     {error && <p className="text-sm text-destructive">Could not load documents. <Button type="button" variant="link" onClick={() => queryClient.invalidateQueries({ queryKey: ['provider-kyc', userId] })}>Retry</Button></p>}
-    {!isPending && !error && documents.length === 0 && <p className="text-sm text-muted-foreground">No documents submitted. This does not prevent joining.</p>}
+    {!isPending && !error && documents.length === 0 && <p className="text-sm text-muted-foreground">{viewOnly ? 'No documents submitted yet.' : 'No documents submitted. This does not prevent joining.'}</p>}
     {documents.map(doc => <div key={doc.id} className="border rounded-lg p-3 space-y-2">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center"><Button type="button" variant="link" className="h-auto p-0 justify-start min-w-0" onClick={() => open(doc.storage_path)}><span className="truncate">{doc.file_name}</span></Button><Badge variant="outline">{doc.status}</Badge></div>
       {doc.admin_notes && <p className="text-sm">Admin note: {doc.admin_notes}</p>}
       {admin && <><Input aria-label={`Review note for ${doc.file_name}`} placeholder="Review note (required for rejection)" value={notes[doc.id] ?? ''} onChange={e => setNotes(prev => ({ ...prev, [doc.id]: e.target.value }))} />
         <div className="flex gap-2"><Button type="button" size="sm" disabled={busy} onClick={() => review(doc.id, true)}>Verify document</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => review(doc.id, false)}>Reject document</Button></div></>}
     </div>)}
-    {!admin && <><input ref={inputRef} type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" aria-label="Upload optional KYC document" onChange={e => upload(e.target.files?.[0])} />
+    {!admin && !viewOnly && <><input ref={inputRef} type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" aria-label="Upload optional KYC document" onChange={e => upload(e.target.files?.[0])} />
       <Button type="button" variant="outline" disabled={busy || !userId} onClick={() => inputRef.current?.click()}>{busy ? 'Uploading...' : 'Upload optional document'}</Button><p className="text-xs text-muted-foreground">PDF, JPG or PNG · up to 5 MB each. You can submit a replacement if a document is rejected.</p></>}
   </section>;
 }

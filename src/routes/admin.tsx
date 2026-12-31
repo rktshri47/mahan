@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import RoleBasedRoute from "@/components/RoleBasedRoute";
+import StaffRoute from "@/components/StaffRoute";
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +53,12 @@ import { isPaidOnline } from '@/lib/wallet';
 import { acceptBlockReason } from '@/lib/wallet';
 import { AdminProviderReview } from '@/components/AdminProviderReview';
 import { ProviderAssignmentControl } from '@/components/ProviderAssignmentControl';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useUserRole } from '@/hooks/useUserRole';
+import { AdminRefunds } from '@/components/AdminRefunds';
+import { StaffOverview } from '@/components/StaffOverview';
+import { formatRupees } from '@/lib/wallet';
+import { areaLabel, dashboardSections, hasFullDashboard, myAreasQuery, needsArea, providerAccess, staffCan, staffRoleLabel, staffRoleQuery } from '@/lib/staff';
 
 interface AdminStats {
   totalBookings: number;
@@ -122,6 +127,21 @@ interface User {
 
 const AdminDashboard = () => {
   const { user, signOut } = useAuth();
+  const { isAdmin } = useUserRole();
+  const { data: staffRole } = useQuery(staffRoleQuery(user?.id));
+  // The database enforces every limit below; this only decides what the screen offers.
+  const dashRole = staffRole ?? (isAdmin ? 'admin' : null);
+  const fullDashboard = hasFullDashboard(dashRole);
+  const sections = dashboardSections(dashRole);
+  const panelLabel = fullDashboard ? 'Admin Panel' : staffRoleLabel(dashRole);
+  const access = providerAccess(dashRole);
+  const canAssign = staffCan(dashRole, 'bookings_assign');
+  const canPrice = staffCan(dashRole, 'bookings_pricing');
+  const canChange = staffCan(dashRole, 'bookings_change');
+  const { data: myAreas = [] } = useQuery(myAreasQuery(user?.id, needsArea(dashRole)));
+  const scopeLine = needsArea(dashRole)
+    ? (myAreas.length > 0 ? myAreas.map(areaLabel).join(', ') : 'No city assigned yet')
+    : 'All cities';
   const [stats, setStats] = useState<AdminStats>({
     totalBookings: 0,
     totalProviders: 0,
@@ -361,6 +381,8 @@ const AdminDashboard = () => {
             activeSection={activeTab} 
             onSectionChange={setActiveTab}
             notificationCount={3}
+            sections={sections}
+            panelLabel={panelLabel}
           />
           <SidebarInset className="flex-1">
             <div className="container mx-auto px-4 py-8">
@@ -444,16 +466,19 @@ const AdminDashboard = () => {
           activeSection={activeTab} 
           onSectionChange={setActiveTab}
           notificationCount={3}
+          sections={sections}
+          panelLabel={panelLabel}
         />
         
         <SidebarInset className="flex-1 flex flex-col">
           <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4">
             <SidebarTrigger />
             <div className="flex-1 flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold bg-hero-gradient bg-clip-text text-transparent">
-                  Admin Dashboard
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold bg-hero-gradient bg-clip-text text-transparent truncate">
+                  {fullDashboard ? 'Admin Dashboard' : `${staffRoleLabel(dashRole)} Dashboard`}
                 </h1>
+                {!fullDashboard && <p className="text-xs text-muted-foreground truncate">{scopeLine}</p>}
               </div>
               <div className="flex items-center gap-3">
                 <Button variant="ghost" size="sm" asChild>
@@ -462,14 +487,18 @@ const AdminDashboard = () => {
                     Back to Website
                   </Link>
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')}>
-                  <Settings className="h-4 w-4 mr-2" />
-                  Settings
-                </Button>
-                <Button size="sm">
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  Export Report
-                </Button>
+                {fullDashboard && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => setActiveTab('settings')}>
+                      <Settings className="h-4 w-4 mr-2" />
+                      Settings
+                    </Button>
+                    <Button size="sm">
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      Export Report
+                    </Button>
+                  </>
+                )}
                 <Button variant="outline" size="sm" onClick={handleSignOut}>
                   <LogOut className="h-4 w-4" />
                   Sign Out
@@ -523,7 +552,7 @@ const AdminDashboard = () => {
               )}
 
               {/* Overview Section */}
-              {activeTab === 'overview' && (
+              {activeTab === 'overview' && fullDashboard && (
                 <div className="space-y-6">
                   {/* Stats Cards - Overview Only */}
                   <AdminStatsCards stats={stats} />
@@ -531,6 +560,22 @@ const AdminDashboard = () => {
                   {/* Analytics Charts */}
                   <AdminAnalytics />
                 </div>
+              )}
+
+              {activeTab === 'overview' && !fullDashboard && (
+                <StaffOverview
+                  scope={`${staffRoleLabel(dashRole)} · ${scopeLine}`}
+                  items={[
+                    { label: 'Active bookings', value: stats.activeBookings },
+                    { label: 'Completed jobs', value: stats.completedBookings },
+                    { label: 'Providers', value: stats.totalProviders },
+                    { label: 'Providers awaiting approval', value: stats.pendingProviders },
+                  ]}
+                />
+              )}
+
+              {activeTab === 'reschedules' && sections.includes('reschedules') && (
+                <AdminRefunds only="reschedules" />
               )}
 
               {/* Providers Section */}
@@ -555,6 +600,7 @@ const AdminDashboard = () => {
                         provider={provider}
                         onUpdateStatus={updateProviderStatus}
                         stats={computeProviderStats(bookings, provider.id)}
+                        access={access}
                       />
                     ))}
                   </div>
@@ -639,6 +685,10 @@ const AdminDashboard = () => {
                                   <TableCell>
                                     {booking.status === 'cancelled' ? (
                                       <span className="text-sm text-muted-foreground">—</span>
+                                    ) : !canPrice ? (
+                                      <span className="text-sm text-muted-foreground">
+                                        {booking.commission_amount != null ? formatRupees(booking.commission_amount) : 'Not set'}
+                                      </span>
                                     ) : (
                                       <BookingCommissionControl
                                         bookingId={booking.id}
@@ -654,16 +704,17 @@ const AdminDashboard = () => {
                                     )}
                                   </TableCell>
                                   <TableCell>
-                                    {['submitted', 'assigned'].includes(booking.status) ? (
+                                    {canAssign && ['submitted', 'assigned'].includes(booking.status) ? (
                                       <ProviderAssignmentControl bookingId={booking.id} reassignment={!!booking.provider_id} onAssign={async (id, providerId) => { try { await assignProviderToBooking(id, providerId); } catch { /* toast shown by assignment handler */ } }} />
                                     ) : (
                                       <span className="text-sm text-muted-foreground">
                                         {booking.status === 'completed' ? 'Completed' : 
                                          booking.status === 'in_progress' ? 'In Progress' :
+                                         !canAssign ? 'View only' :
                                          approvedProviders.length === 0 ? 'No providers available' : 'N/A'}
                                       </span>
                                     )}
-                                    {!['completed', 'cancelled'].includes(booking.status) && (
+                                    {canChange && !['completed', 'cancelled'].includes(booking.status) && (
                                       <AdminCancelBooking bookingId={booking.id} bookingReference={booking.booking_reference} onCancelled={fetchAdminData} />
                                     )}
                                   </TableCell>
@@ -797,11 +848,11 @@ const AdminDashboard = () => {
               )}
 
               {/* Wallets & Credits Section */}
-              {activeTab === 'settings' && (
+              {activeTab === 'settings' && fullDashboard && (
                 <AdminSettings />
               )}
 
-              {activeTab === 'wallets' && (
+              {activeTab === 'wallets' && sections.includes('wallets') && (
                 <AdminWallets />
               )}
 
@@ -844,7 +895,7 @@ const AdminDashboard = () => {
         </SidebarInset>
       </div>
 
-      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={fetchAdminData} />}
+      {providerReview && <AdminProviderReview key={`${providerReview.providerId}-${providerReview.status}`} providerId={providerReview.providerId} status={providerReview.status} onClose={() => setProviderReview(null)} onSaved={fetchAdminData} readOnly={access !== 'review'} />}
 
       {/* Job Detail Modal */}
       <JobDetailModal
@@ -874,8 +925,8 @@ export const Route = createFileRoute("/admin")({
     ],
   }),
   component: () => (
-    <RoleBasedRoute requiredRole="admin">
+    <StaffRoute>
       <AdminDashboard />
-    </RoleBasedRoute>
+    </StaffRoute>
   ),
 });

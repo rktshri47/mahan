@@ -20,5 +20,7 @@
 - [ ] Phase 1 checks: city rule tests written, not run; booking flow and map not checked in the browser — waiting for the owner's permission (the map itself can only be checked in the owner's preview).
 - [x] Staff & city plan, phase 2a: staff list with roles and city/category areas (Super Admin only), Settings & Staff screen (wallet rules moved here, large-amount limit ₹5,000), Activity Record, admin access given only from Staff.
 - [ ] Phase 2a checks: staff rule tests written, not run; Settings screen not opened in the browser — waiting for the owner's permission.
-- [ ] Staff & city plan, phase 2b/3: limited dashboards for Ops, Finance, Support, State/Zone and City Managers with city-wise data access, two-step provider approval (City review, HQ final), Super Admin approval above the large-amount limit.
+- [x] Staff & city plan, phase 2b: limited dashboards for Ops, Finance, Support, State/Zone and City Managers with city-wise data access enforced in the database; Finance refused above the large-amount limit.
+- [ ] Phase 2b checks: role rule tests written, not run; no staff account of a limited role exists yet, so the limited dashboards were not opened — waiting for the owner's permission and a real staff member.
+- [ ] Staff & city plan, phase 3: two-step provider approval (City review, HQ final), Super Admin approval step above the large-amount limit (today it is refused for Finance).
 - [ ] Staff & city plan, phase 4: City + Category managers, State/Zone managers, city-wise reports.

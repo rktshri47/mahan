@@ -9,7 +9,8 @@ import {
   Bell,
   IndianRupee,
   Wallet,
-  ShieldCheck
+  ShieldCheck,
+  CalendarClock
 } from 'lucide-react';
 import { useLocation, useNavigate } from '@/lib/router-compat';
 import mangalHandsLogo from '@/assets/mangal-hands-logo.png.asset.json';
@@ -30,12 +31,16 @@ interface AdminSidebarProps {
   activeSection: string;
   onSectionChange: (section: string) => void;
   notificationCount?: number;
+  /** Section ids this person may open; everything when left out. */
+  sections?: string[];
+  panelLabel?: string;
 }
 
 const navigationItems = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
   { id: 'providers', label: 'Providers', icon: Building2 },
   { id: 'bookings', label: 'Bookings', icon: Calendar },
+  { id: 'reschedules', label: 'Reschedule requests', icon: CalendarClock },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'services', label: 'Services', icon: Settings },
   { id: 'charges', label: 'Service Charges', icon: IndianRupee },
@@ -46,7 +51,10 @@ const navigationItems = [
   { id: 'settings', label: 'Settings & Staff', icon: ShieldCheck },
 ];
 
-export function AdminSidebar({ activeSection, onSectionChange, notificationCount = 0 }: AdminSidebarProps) {
+const FULL_MENU = navigationItems.filter((item) => item.id !== 'reschedules').map((item) => item.id);
+
+export function AdminSidebar({ activeSection, onSectionChange, notificationCount = 0, sections = FULL_MENU, panelLabel = 'Admin Panel' }: AdminSidebarProps) {
+  const items = navigationItems.filter((item) => sections.includes(item.id));
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
 
@@ -71,11 +79,11 @@ export function AdminSidebar({ activeSection, onSectionChange, notificationCount
         </div>
         <SidebarGroup>
           <SidebarGroupLabel className={collapsed ? 'opacity-0' : ''}>
-            Admin Panel
+            {panelLabel}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.map((item) => {
+              {items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.id;
                 

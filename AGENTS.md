@@ -48,3 +48,5 @@ use the editor.
 
 - **Staff roles live in `staff_members` (+ `staff_assignments` for areas), changed only through the Super Admin database functions.** The `admin` row in `user_roles` is written only by the staff trigger; app code never writes it. Why: one place decides who is staff, and an Admin cannot promote anyone.
 - **Staff actions are recorded by database triggers into `activity_log`** (`record_activity` / `write_activity`); app code never writes to it. Why: the record must be complete and tamper-proof whatever screen made the change.
+- **Staff permissions are decided in the database by `staff_can` (role) and `staff_area_match` (city/state/category)**, used by the staff read policies and by every `admin_*` action; `staffCan` / `dashboardSections` in `src/lib/staff.ts` only mirror them to hide what would be refused. Change both together. Why: a hidden button is not a permission.
+
