@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { DemoPaymentModal } from '@/components/DemoPaymentModal';
+import { useRazorpayCheckout } from '@/hooks/useRazorpayCheckout';
 import { formatRupees, isPaidOnline } from '@/lib/wallet';
 import { amountPaidAhead, amountStillDue, splitPayment } from '@/lib/refunds';
 
@@ -40,8 +40,7 @@ interface RefundRow {
 }
 
 export function PaymentDetails({ booking, subService, creditBalance = 0, onPaymentChanged }: PaymentDetailsProps) {
-  const [demoEnabled, setDemoEnabled] = useState(false);
-  const [payOpen, setPayOpen] = useState(false);
+  const { pay, busy: paying } = useRazorpayCheckout();
   const [useCredit, setUseCredit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refund, setRefund] = useState<RefundRow | null>(null);
@@ -56,15 +55,6 @@ export function PaymentDetails({ booking, subService, creditBalance = 0, onPayme
   const payable = open && total > 0 && !paidOnline && booking.payment_status !== 'completed' && due > 0;
   const split = splitPayment(due, creditBalance, useCredit && creditBalance > 0);
   const refundId = booking.status === 'cancelled' ? booking.id : undefined;
-
-  useEffect(() => {
-    if (!payable) return;
-    let active = true;
-    void supabase.rpc('is_demo_payment_enabled').then(({ data }) => {
-      if (active) setDemoEnabled(data === true);
-    });
-    return () => { active = false; };
-  }, [payable]);
 
   useEffect(() => {
     if (!refundId) return;
@@ -98,9 +88,20 @@ export function PaymentDetails({ booking, subService, creditBalance = 0, onPayme
     onPaymentChanged?.();
   };
 
-  const startPayment = () => {
-    if (split.online > 0) setPayOpen(true);
-    else void recordPayment();
+  const startPayment = async () => {
+    if (split.online <= 0) {
+      await recordPayment();
+      return;
+    }
+    if (!booking.id) return;
+    const paid = await pay(
+      { purpose: kind, bookingId: booking.id, useCredit: split.credit > 0 },
+      booking.booking_reference ? `Booking ${booking.booking_reference}` : 'Online payment',
+    );
+    if (!paid) return;
+    toast.success(advanceDue ? 'Advance paid. Your booking is secured.' : 'Paid. Your provider no longer needs to collect cash.');
+    setUseCredit(false);
+    onPaymentChanged?.();
   };
 
   const getPaymentStatusColor = (status?: string) => {
@@ -226,7 +227,7 @@ export function PaymentDetails({ booking, subService, creditBalance = 0, onPayme
         )}
 
         {/* Payment Actions */}
-        {payable && (demoEnabled || creditBalance >= due) && (
+        {payable && (
           <div className="pt-2 space-y-3">
             {creditBalance > 0 && (
               <div className="flex items-center gap-2">
@@ -240,35 +241,22 @@ export function PaymentDetails({ booking, subService, creditBalance = 0, onPayme
                 </Label>
               </div>
             )}
-            {(demoEnabled || split.online === 0) && (
-              <Button size="sm" className="w-full" disabled={busy} onClick={startPayment}>
-                {busy
-                  ? 'Paying...'
-                  : split.online === 0
-                    ? `Pay ${formatRupees(due)} with credit`
-                    : split.credit > 0
-                      ? `Pay ${formatRupees(split.online)} online + ${formatRupees(split.credit)} credit`
-                      : `Pay ${advanceDue ? 'advance ' : ''}${formatRupees(due)} online`}
-              </Button>
-            )}
+            <Button size="sm" className="w-full" disabled={busy || paying} onClick={() => void startPayment()}>
+              {busy || paying
+                ? 'Paying...'
+                : split.online === 0
+                  ? `Pay ${formatRupees(due)} with credit`
+                  : split.credit > 0
+                    ? `Pay ${formatRupees(split.online)} online + ${formatRupees(split.credit)} credit`
+                    : `Pay ${advanceDue ? 'advance ' : ''}${formatRupees(due)} online`}
+            </Button>
             {advanceDue && (
               <p className="text-xs text-muted-foreground text-center">
                 Fully refundable if you cancel before the provider accepts or 24 hours before the booking. After that it is kept as Mangal Hands Credit for your next booking.
               </p>
             )}
-            {split.online > 0 && demoEnabled && (
-              <p className="text-xs text-muted-foreground text-center">Demo payment — no real money is charged.</p>
-            )}
           </div>
         )}
-        <DemoPaymentModal
-          open={payOpen}
-          onOpenChange={setPayOpen}
-          amount={split.online}
-          title={advanceDue ? 'Pay the advance' : 'Pay for your booking'}
-          description={booking.booking_reference ? `Booking ${booking.booking_reference}` : 'Online payment'}
-          onSuccess={() => void recordPayment()}
-        />
       </CardContent>
     </Card>
   );

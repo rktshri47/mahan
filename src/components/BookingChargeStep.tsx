@@ -1,24 +1,26 @@
-import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Crown, Info, Sparkles, TrendingUp, CheckCircle2 } from 'lucide-react';
-import { DemoPaymentModal } from './DemoPaymentModal';
+import { useRazorpayCheckout } from '@/hooks/useRazorpayCheckout';
 import { Link } from '@/lib/router-compat';
 
 interface BookingChargeStepProps {
   bookingCharge: number;
+  serviceId: string;
   serviceName: string;
   isPro: boolean;
   totalSavings?: number;
-  onPaymentSuccess: (transactionId: string) => void;
+  /** Called once the booking charge is confirmed as paid. */
+  onPaymentSuccess: () => void | Promise<void>;
   onContinue?: () => void;
   providerName?: string;
 }
 
 export function BookingChargeStep({
   bookingCharge,
+  serviceId,
   serviceName,
   isPro,
   totalSavings = 0,
@@ -26,7 +28,16 @@ export function BookingChargeStep({
   onContinue,
   providerName,
 }: BookingChargeStepProps) {
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const { pay, busy } = useRazorpayCheckout();
+
+  const handlePay = async () => {
+    if (bookingCharge <= 0) {
+      onContinue?.();
+      return;
+    }
+    const paid = await pay({ purpose: 'booking_charge', serviceId }, `Booking charge for ${serviceName}`);
+    if (paid) await onPaymentSuccess();
+  };
 
   const handleContinue = () => {
     if (isPro && onContinue) {
@@ -200,11 +211,12 @@ export function BookingChargeStep({
           </div>
 
           <Button
-            onClick={() => setPaymentModalOpen(true)}
+            onClick={() => void handlePay()}
+            disabled={busy}
             size="lg"
             className="w-full bg-primary hover:bg-primary-dark"
           >
-            Pay ₹{bookingCharge} Now →
+            {busy ? 'Opening payment...' : bookingCharge > 0 ? `Pay ₹${bookingCharge} Now →` : 'Confirm Booking →'}
           </Button>
         </CardContent>
       </Card>
@@ -240,15 +252,6 @@ export function BookingChargeStep({
         </CardContent>
       </Card>
 
-      {/* Demo Payment Modal */}
-      <DemoPaymentModal
-        open={paymentModalOpen}
-        onOpenChange={setPaymentModalOpen}
-        amount={bookingCharge}
-        title="Pay Booking Charge"
-        description={`Online payment required for ${serviceName}`}
-        onSuccess={onPaymentSuccess}
-      />
     </div>
   );
 }

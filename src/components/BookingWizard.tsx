@@ -226,21 +226,22 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
     setCurrentStep(6); // Move to Payment step
   };
 
-  const handleBookingChargePayment = async (transactionId: string) => {
+  /** Saves the booking and moves to the confirmation only once it has a reference. */
+  const completeBooking = async () => {
+    const saved = await processBooking(addressBookingData.paymentMethod || 'cash_on_delivery');
+    if (!saved) return;
+    clearDraft();
+    setCurrentStep(7);
+  };
+
+  const handleBookingChargePayment = async () => {
     toast({ title: "Booking charge paid successfully!" });
-    await handleConfirmBooking(transactionId); // Process booking with the confirmed payment
-    setCurrentStep(7); // Go to confirmation step
+    await completeBooking();
   };
 
   const handleBookingChargeContinue = async () => {
-    // For Pro members, process booking and go to confirmation
-    await handleConfirmBooking();
-    setCurrentStep(7); // Go to confirmation step
-  };
-
-  const handleConfirmBooking = async (chargeTransactionId?: string) => {
-    await processBooking(addressBookingData.paymentMethod || 'cash_on_delivery', chargeTransactionId);
-    clearDraft(); // Clear draft after successful booking
+    // Pro members (and services without a charge) book without paying a charge
+    await completeBooking();
   };
 
   const goToStep = (step: number) => {
@@ -339,7 +340,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
     return breadcrumbs;
   };
 
-  const processBooking = async (paymentMethod: string, chargeTransactionId?: string) => {
+  const processBooking = async (paymentMethod: string): Promise<boolean> => {
     try {
       setIsProcessing(true);
       
@@ -349,7 +350,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
           description: "Please log in to complete your booking.",
           variant: "destructive",
         });
-        return;
+        return false;
       }
 
       // Use phone from booking details or fallback to profile
@@ -361,7 +362,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
           description: "Please provide a phone number for booking confirmations.",
           variant: "destructive",
         });
-        return;
+        return false;
       }
 
       const { data, error } = await supabase
@@ -385,7 +386,8 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
           customer_phone: customerPhone,
           payment_method: paymentMethod,
           booking_charge: bookingCharge,
-          booking_charge_status: isPro ? 'waived' : (chargeTransactionId ? 'paid' : 'pending'),
+          // The database sets the charge, Pro status and whether the charge is paid.
+          booking_charge_status: 'pending',
           is_pro_member: isPro
         })
         .select()
@@ -398,7 +400,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
           description: "There was an error submitting your booking. Please try again.",
           variant: "destructive",
         });
-        return;
+        return false;
       }
 
       // Send SMS confirmation
@@ -419,6 +421,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
 
       // Set success state
       setBookingReference(data.booking_reference);
+      return true;
       
     } catch (error) {
       console.error('Error:', error);
@@ -427,6 +430,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
         description: "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setIsProcessing(false);
     }
@@ -563,6 +567,7 @@ const BookingWizard = ({ onBack }: BookingWizardProps) => {
         {currentStep === 6 && selectedService && selectedSubService && addressBookingData && selectedProvider && (
           <BookingChargeStep
             bookingCharge={bookingCharge}
+            serviceId={selectedService}
             serviceName={subServiceDetails?.name || serviceDetails?.title || 'service'}
             isPro={isPro}
             totalSavings={bookingCharge}

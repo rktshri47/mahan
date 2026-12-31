@@ -28,6 +28,7 @@ import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import { usePendingPaymentSync } from "@/hooks/useRazorpayCheckout";
 import { Navigate } from "@/lib/router-compat";
 import { isToday, isThisWeek, isThisMonth, isAfter, subMonths } from 'date-fns';
 import { getServiceIcon } from "@/lib/service-icon";
@@ -258,6 +259,9 @@ function Dashboard() {
     fetchBookings();
     fetchServices();
   }, [user]);
+
+  // Payments finished outside the app (for example in a UPI app) show up on the next visit.
+  usePendingPaymentSync(() => void fetchBookings());
 
 
   if (loading) {

@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check, Crown, Zap } from 'lucide-react';
-import { DemoPaymentModal } from './DemoPaymentModal';
+import { useRazorpayCheckout, usePendingPaymentSync } from '@/hooks/useRazorpayCheckout';
+import { MEMBERSHIP_PRICES } from '@/lib/razorpay';
 import { useMembership } from '@/hooks/useMembership';
 import { useToast } from '@/hooks/use-toast';
 
@@ -12,16 +12,16 @@ interface MembershipPlansProps {
 }
 
 export function MembershipPlans({ onPurchaseComplete }: MembershipPlansProps) {
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<{ type: 'monthly' | 'annual'; amount: number } | null>(null);
-  const { createMembership, isPro } = useMembership();
+  const { isPro, refresh } = useMembership();
+  const { pay, busy } = useRazorpayCheckout();
+  usePendingPaymentSync(refresh);
   const { toast } = useToast();
 
   const plans = [
     {
       type: 'monthly' as const,
       name: 'Monthly Pro',
-      price: 299,
+      price: MEMBERSHIP_PRICES.monthly,
       period: 'per month',
       savings: null,
       features: [
@@ -36,7 +36,7 @@ export function MembershipPlans({ onPurchaseComplete }: MembershipPlansProps) {
     {
       type: 'annual' as const,
       name: 'Annual Pro',
-      price: 2999,
+      price: MEMBERSHIP_PRICES.annual,
       period: 'per year',
       savings: 'Save ₹589 (16%)',
       features: [
@@ -50,33 +50,15 @@ export function MembershipPlans({ onPurchaseComplete }: MembershipPlansProps) {
     },
   ];
 
-  const handleBuyNow = (plan: typeof plans[0]) => {
-    setSelectedPlan({ type: plan.type, amount: plan.price });
-    setPaymentModalOpen(true);
-  };
-
-  const handlePaymentSuccess = async (transactionId: string) => {
-    if (!selectedPlan) return;
-
-    const { error } = await createMembership(selectedPlan.type, selectedPlan.amount);
-
-    if (error) {
-      toast({
-        title: 'Error',
-        description: error,
-        variant: 'destructive',
-      });
-      return;
-    }
-
+  const handleBuyNow = async (plan: (typeof plans)[number]) => {
+    const paid = await pay({ purpose: 'membership', plan: plan.type }, `${plan.name} membership`);
+    if (!paid) return;
+    refresh();
     toast({
       title: 'Welcome to Pro! 🎉',
       description: 'Your membership is now active. Enjoy all the benefits!',
     });
-
-    if (onPurchaseComplete) {
-      onPurchaseComplete();
-    }
+    onPurchaseComplete?.();
   };
 
   if (isPro) {
@@ -144,7 +126,8 @@ export function MembershipPlans({ onPurchaseComplete }: MembershipPlansProps) {
               </ul>
 
               <Button
-                onClick={() => handleBuyNow(plan)}
+                onClick={() => void handleBuyNow(plan)}
+                disabled={busy}
                 className={`w-full ${
                   plan.popular
                     ? 'bg-primary hover:bg-primary-dark'
@@ -159,18 +142,6 @@ export function MembershipPlans({ onPurchaseComplete }: MembershipPlansProps) {
           </Card>
         ))}
       </div>
-
-      {/* Demo Payment Modal */}
-      {selectedPlan && (
-        <DemoPaymentModal
-          open={paymentModalOpen}
-          onOpenChange={setPaymentModalOpen}
-          amount={selectedPlan.amount}
-          title="Complete Your Membership Purchase"
-          description={`You're purchasing a ${selectedPlan.type} Pro membership`}
-          onSuccess={handlePaymentSuccess}
-        />
-      )}
     </>
   );
 }

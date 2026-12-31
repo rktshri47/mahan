@@ -20,6 +20,7 @@ export function useMembership() {
   const [membership, setMembership] = useState<Membership | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function fetchMembership() {
@@ -53,49 +54,15 @@ export function useMembership() {
     }
 
     fetchMembership();
-  }, [user]);
+  }, [user, reloadKey]);
 
   const isPro = !!membership;
-
-  const createMembership = async (plan: 'monthly' | 'annual', amount: number) => {
-    if (!user) return { error: 'No user found' };
-
-    try {
-      const expiresAt = plan === 'monthly' 
-        ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) 
-        : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-
-      const { data, error } = await supabase
-        .from('user_memberships')
-        .insert({
-          user_id: user.id,
-          plan: plan,
-          status: 'active',
-          started_at: new Date().toISOString(),
-          expires_at: expiresAt.toISOString(),
-          amount_paid: amount,
-          payment_method: 'demo_payment'
-        })
-        .select()
-        .single();
-
-      if (error) {
-        return { error: error.message };
-      }
-
-      setMembership(data);
-      return { error: null, data };
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      return { error: errorMessage };
-    }
-  };
 
   return {
     membership,
     loading,
     error,
     isPro,
-    createMembership,
+    refresh: () => setReloadKey((key) => key + 1),
   };
 }

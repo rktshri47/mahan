@@ -24,6 +24,10 @@ export const sendBookingSms = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
     const phone = normalizeIndianPhone(data.phone);
     if (!phone) return { success: false, error: "Invalid phone number format" };
+    // Booking texts have their own switch; real login codes (ENABLE_REAL_SMS) do not turn them on.
+    if (process.env["ENABLE_BOOKING_SMS"] !== "true") {
+      return { success: false, error: "Booking SMS is switched off" };
+    }
     if (!process.env["UDC_MSG91_API_KEY"] || !process.env["MSG91_TEMPLATE_ID"]) {
       return { success: false, error: "SMS service not configured properly" };
     }

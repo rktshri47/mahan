@@ -1,6 +1,8 @@
 # Current work
 - [x] MSG91 securely connected; OTP template saved and server OTP sending uses the MSG91 OTP API through the connector.
-- [ ] Enable real SMS and check OTP delivery/login — waiting for owner permission; no SMS or tests sent/run.
+- [x] Real login OTP SMS switched on (goes live at the next publish).
+- [ ] Owner to confirm a real login code arrives on the live site after publishing.
+- [x] Booking texts have their own switch (off) so real login SMS does not start them.
 - [ ] Booking SMS template mapping — waiting for approved template text, variable names and template ID from the owner.
 - [x] Removed the 12 identified legacy demo providers; real provider and five bookings preserved.
 - [x] Optional private KYC upload, later admin review, and contact email cleanup.
@@ -14,7 +16,9 @@
 - [ ] Payout rule tests and browser check of the payout flow — written, not run; waiting for the owner's permission.
 - [x] Online-paid jobs in demo mode: admin sets the job amount, customer pays with the demo screen, completion credits the paid amount and deducts commission.
 - [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
-- [ ] Before launch: replace demo payments with the real gateway and switch demo payments off in Wallets & Credits (owner asked to be reminded).
+- [x] Razorpay live checkout for job payment, advance, booking charge and Pro membership; payments confirmed on the server; demo payments removed.
+- [ ] Owner: publish, add the Razorpay webhook (live mode) and register mangalhands.com in Razorpay; then one small real payment to confirm.
+- [ ] Razorpay rule tests written, not run — waiting for the owner's permission.
 - [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
 - [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
 - [x] Service categories (5 groups, admin on/off and order), three new services added switched off, mobile-first homepage with category cards, how it works, booking card and phone WhatsApp/Call bar.

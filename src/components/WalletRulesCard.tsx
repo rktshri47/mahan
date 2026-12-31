@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 
 const walletRulesKey = ["wallet-settings", "rules"];
 
@@ -17,13 +16,13 @@ export function WalletRulesCard() {
     queryFn: async () => {
       const { data: row, error } = await supabase
         .from("wallet_settings")
-        .select("min_balance, default_commission, recharge_upi_id, recharge_payee_name, demo_payments_enabled")
+        .select("min_balance, default_commission, recharge_upi_id, recharge_payee_name")
         .maybeSingle();
       if (error) throw error;
       return row;
     },
   });
-  const [form, setForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "", demo: true });
+  const [form, setForm] = useState({ min_balance: "", default_commission: "", upi: "", payee: "" });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -33,7 +32,6 @@ export function WalletRulesCard() {
       default_commission: String(data.default_commission),
       upi: data.recharge_upi_id ?? "",
       payee: data.recharge_payee_name ?? "",
-      demo: data.demo_payments_enabled,
     });
   }, [data]);
 
@@ -52,7 +50,6 @@ export function WalletRulesCard() {
         default_commission: defaultCommission,
         recharge_upi_id: form.upi.trim() || null,
         recharge_payee_name: form.payee.trim() || null,
-        demo_payments_enabled: form.demo,
       })
       .eq("id", true)
       .select("id");
@@ -95,15 +92,6 @@ export function WalletRulesCard() {
             <Label htmlFor="ws-payee">Payee name</Label>
             <Input id="ws-payee" value={form.payee} onChange={(e) => setForm((f) => ({ ...f, payee: e.target.value }))} />
           </div>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border p-3">
-          <div className="min-w-0">
-            <Label htmlFor="ws-demo">Demo online payments</Label>
-            <p className="text-sm text-muted-foreground">
-              Customers can pay online without real money, for testing. Turn this off before going live.
-            </p>
-          </div>
-          <Switch id="ws-demo" checked={form.demo} onCheckedChange={(checked) => setForm((f) => ({ ...f, demo: checked }))} />
         </div>
         <Button onClick={save} disabled={saving || !data}>
           {saving ? "Saving..." : "Save rules"}

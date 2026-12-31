@@ -308,7 +308,7 @@ export function AdminWallets() {
       </Card>
 
       <p className="text-sm text-muted-foreground">
-        Minimum balance, suggested commission, recharge UPI and demo payments are set by the Super Admin in Settings.
+        Minimum balance, suggested commission, and recharge UPI are set by the Super Admin in Settings.
       </p>
 
       <Dialog open={managed !== null} onOpenChange={(open) => { if (!open) setManaged(null); }}>
