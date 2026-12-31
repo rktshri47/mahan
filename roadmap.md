@@ -18,7 +18,8 @@
 - [ ] Demo online payment checks (rule tests and browser flow) — written, not run; waiting for the owner's permission.
 - [x] Razorpay live checkout for job payment, advance, booking charge and Pro membership; payments confirmed on the server; demo payments removed.
 - [ ] Owner: publish, add the Razorpay webhook (live mode) and register mangalhands.com in Razorpay; then one small real payment to confirm.
-- [ ] Razorpay rule tests written, not run — waiting for the owner's permission.
+- [x] Dashboard and Membership large headings: missing gradient style restored; both headings verified in the browser with screenshots.
+- [x] Razorpay safe self-check: `bun run test:razorpay` runs 8 payment-rule and fully mocked checkout tests; no real payment, order or test user.
 - [x] Cancel booking + refunds with admin review, reschedule requests, non-expiring Customer Credit usable fully or partly for bookings and advances.
 - [x] Cancel/refund/credit: 48 existing tests passed; browser checked credit advance, split payment success/failure, early bank+credit refund, late credit refund, admin approval/rejection/UTR, reschedule approval, credit adjustment/history, duplicate and role guards, and no cancellation after work starts. Temporary records removed.
 - [x] Service categories (5 groups, admin on/off and order), three new services added switched off, mobile-first homepage with category cards, how it works, booking card and phone WhatsApp/Call bar.
